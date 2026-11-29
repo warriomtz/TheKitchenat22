@@ -1087,6 +1087,12 @@ export class KitchenStore extends DurableObject {
       inv.sopaTomateBack1126 = true;
       this.kvSet("kitchenInv", inv);
     }
+    // Sopa de tomate sold out and retired (Mario 2026-11-29): back to "Fuera de menú".
+    if (!inv.sopaTomateOut1129) {
+      if (inv.items["sopa-tomate"]) inv.items["sopa-tomate"].offMenu = true;
+      inv.sopaTomateOut1129 = true;
+      this.kvSet("kitchenInv", inv);
+    }
     // Pulled pork sandwich (Mario 2026-11-27): 1 portion of pulled pork + side (salad or potato wedges); stock entered by Mario.
     if (!inv.pulledPork1127) {
       if (!inv.items["pulled-pork"]) inv.items["pulled-pork"] = { name: "Pulled pork", unit: "porciones", group: "Proteínas", qty: null, min: 2 };
