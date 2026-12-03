@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://use.typekit.net/ptu3jlt.css" />
   <link rel="stylesheet" href="css/styles.css?v=admin-20261102h" />
-  <link rel="stylesheet" href="css/admin.css?v=admin-20261125d" />
+  <link rel="stylesheet" href="css/admin.css?v=admin-20261203a" />
 </head>
 <body class="admin-page">
   <div class="noise" aria-hidden="true"></div>
@@ -64,6 +64,7 @@
       <button type="button" class="admin-nav__btn" data-tab="report" role="tab">📊 Reportes</button>
       <button type="button" class="admin-nav__btn" data-tab="tower" role="tab">🏢 Torre</button>
       <button type="button" class="admin-nav__btn" data-tab="magnets" role="tab">🧲 Imanes</button>
+      <button type="button" class="admin-nav__btn" data-tab="event" role="tab">🎉 Evento</button>
       <button type="button" class="admin-nav__btn" data-tab="sports" role="tab">🏟 Deportes</button>
       <button type="button" class="admin-nav__btn" data-tab="traffic" role="tab">👁 Tráfico</button>
       <button type="button" class="admin-nav__btn" data-tab="surveys" role="tab">📋 Encuestas</button>
@@ -499,6 +500,11 @@
         </div>
       </section>
 
+      <!-- Event (pre-paid items for a private event) -->
+      <section class="admin-panel" id="tab-event" role="tabpanel" hidden>
+        <div id="eventRoot" class="ev-root"></div>
+      </section>
+
       <!-- Magnets -->
       <section class="admin-panel" id="tab-magnets" role="tabpanel" hidden>
         <div class="admin-panel__head">
@@ -601,7 +607,7 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="js/config.js?v=admin-20261025c"></script>
-  <script src="js/store.js?v=admin-20261121a"></script>
+  <script src="js/store.js?v=admin-20261203a"></script>
   <script src="js/menu-data.js?v=admin-20261127b"></script>
   <script src="js/i18n.js?v=admin-20261128a"></script>
   <script src="js/item-i18n.js?v=admin-20261127a"></script>
@@ -611,7 +617,8 @@
   <script src="js/bar-inventory.js?v=admin-20261026e"></script>
   <script src="js/tower.js?v=admin-20261119d"></script>
   <script src="js/magnets.js?v=admin-20261119d"></script>
+  <script src="js/event.js?v=admin-20261203a"></script>
   <script src="js/sports.js?v=admin-20261102j"></script>
-  <script src="js/admin.js?v=admin-20261129a"></script>
+  <script src="js/admin.js?v=admin-20261203a"></script>
 </body>
 </html>

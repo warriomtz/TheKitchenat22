@@ -467,7 +467,7 @@ async function notifyText(env, title, lines) {
 // ----------------------------------------------------------------- Worker
 
 const PUBLIC_GET = new Set(["/api/stock", "/api/hours", "/api/menu", "/api/announcement"]);
-const ADMIN_GET = new Set(["/api/orders", "/api/analytics", "/api/bar-inventory", "/api/kitchen-inventory", "/api/tower", "/api/magnets", "/api/attention"]);
+const ADMIN_GET = new Set(["/api/orders", "/api/analytics", "/api/bar-inventory", "/api/kitchen-inventory", "/api/tower", "/api/magnets", "/api/attention", "/api/event"]);
 const POST_ROUTES = new Set([
   "/api/stock",
   "/api/bar-inventory",
@@ -475,6 +475,7 @@ const POST_ROUTES = new Set([
   "/api/tower",
   "/api/magnets",
   "/api/attention",
+  "/api/event",
   "/api/hours",
   "/api/menu/item",
   "/api/menu/image",
@@ -2948,6 +2949,85 @@ export class KitchenStore extends DurableObject {
     } else return [400, { error: "bad_action" }];
     return [200, { ok: true, attention: this.attentionView() }];
   }
+  /**
+   * Event tab (Mario 2026-12-03): pre-paid items to hand out during a private event, shared by kitchen (iPad mini)
+   * and bar (iPad 14"). Kitchen and bar items count down to 0; kitchen can add extras (boneless, papas, guacamole)
+   * that are charged at the end. National beer is a pooled counter that counts UP against the pre-paid total;
+   * anything over it is charged at the end. Separate from the regular kitchen/bar inventory.
+   */
+  eventDefault() {
+    const it = (id, name, total, extra) => ({ id, name, total, used: 0, extra: 0, ...(extra ? { extraOk: true } : {}) });
+    return {
+      v: 1,
+      name: "Evento",
+      kitchen: [
+        it("guacamole", "Guacamole", 6, true),
+        it("papas-trufadas", "Papas trufadas", 7, true),
+        it("boneless", "Boneless", 6, true),
+        it("tabla-quesos", "Tabla de quesos", 4),
+        it("hamburguesa", "Hamburguesa", 25),
+        it("paleta-chocolate", "Paleta de chocolate", 15),
+      ],
+      bar: [
+        { ...it("margarita", "Margarita", 15), group: "Cócteles" },
+        { ...it("mezcalita", "Mezcalita", 15), group: "Cócteles" },
+        { ...it("cafe", "Café", 10), group: "Sin alcohol" },
+        { ...it("refresco", "Refresco", 20), group: "Sin alcohol" },
+        { ...it("heineken-0", "Heineken 0.0%", 10), group: "Sin alcohol" },
+        { ...it("tempus", "Tempus", 12), group: "Cerveza artesanal" },
+        { ...it("jabali", "Jabalí", 12), group: "Cerveza artesanal" },
+        { ...it("colimita", "Colimita", 6), group: "Cerveza artesanal" },
+      ],
+      beer: {
+        prepaid: 40,
+        brands: [
+          { id: "corona", name: "Corona", count: 0 },
+          { id: "pacifico", name: "Pacífico", count: 0 },
+          { id: "modelo", name: "Modelo Especial", count: 0 },
+        ],
+      },
+      updatedAt: nowIso(),
+    };
+  }
+  eventRead() {
+    const e = this.kvGet("event", null);
+    if (!e || e.v !== 1 || !Array.isArray(e.kitchen) || !Array.isArray(e.bar) || !e.beer) return this.eventDefault();
+    return e;
+  }
+  eventAdmin(data) {
+    const e = this.eventRead();
+    const act = str(data.action, 20);
+    const id = str(data.id, 40);
+    const side = data.side === "bar" ? "bar" : "kitchen";
+    const find = () => e[side].find((x) => x.id === id);
+    const pending = (x) => x.total + (x.extra || 0) - x.used;
+    if (act === "use") {
+      const x = find();
+      if (!x) return [400, { error: "bad_item" }];
+      if (pending(x) > 0) x.used++;
+    } else if (act === "unuse") {
+      const x = find();
+      if (!x) return [400, { error: "bad_item" }];
+      if (x.used > 0) x.used--;
+    } else if (act === "extra" || act === "unextra") {
+      const x = e.kitchen.find((k) => k.id === id);
+      if (!x || !x.extraOk) return [400, { error: "bad_item" }];
+      if (act === "extra") x.extra = (x.extra || 0) + 1;
+      else if ((x.extra || 0) > 0 && pending(x) > 0) x.extra--;
+    } else if (act === "beer" || act === "unbeer") {
+      const b = e.beer.brands.find((x) => x.id === id);
+      if (!b) return [400, { error: "bad_item" }];
+      if (act === "beer") b.count++;
+      else if (b.count > 0) b.count--;
+    } else if (act === "reset") {
+      const fresh = this.eventDefault();
+      this.kvSet("event", fresh);
+      return [200, { ok: true, event: fresh }];
+    } else return [400, { error: "bad_action" }];
+    e.updatedAt = nowIso();
+    this.kvSet("event", e);
+    return [200, { ok: true, event: e }];
+  }
   /** Magnet tracker (Mario 2026-11-19): which apartments already got a "Room service" magnet. Own record, separate from the Tower tab. apts[key] = ISO date placed. */
   magnetsAdmin(data) {
     const m = this.kvGet("magnets", { apts: {} });
@@ -3287,6 +3367,8 @@ export class KitchenStore extends DurableObject {
           return [200, { magnets: this.kvGet("magnets", { apts: {} }) }];
         case "/api/attention":
           return [200, { attention: this.attentionView() }];
+        case "/api/event":
+          return [200, { event: this.eventRead() }];
       }
       return [404, { error: "not_found" }];
     }
@@ -3319,6 +3401,8 @@ export class KitchenStore extends DurableObject {
         return this.magnetsAdmin(data);
       case "/api/attention":
         return this.attentionAdmin(data);
+      case "/api/event":
+        return this.eventAdmin(data);
       case "/api/announcement": {
         const a = this.normalizeAnnouncement(data);
         a.updatedAt = nowIso();

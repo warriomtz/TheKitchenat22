@@ -1878,3 +1878,118 @@
 }
 .kinv-offmenu{display:block;margin-top:4px;padding:0;border:0;background:none;color:#9aa;font-size:.75rem;text-decoration:underline;cursor:pointer;text-align:left}
 .kinv-offmenu:hover{color:#ddd}
+
+/* ==========================================================================
+   🎉 Evento — pre-paid items for a private event
+   Cocina: iPad mini portrait (2 big columns) · Barra: iPad 14" landscape (wide grid)
+   ========================================================================== */
+body.is-event-tab .admin-main { max-width: none; }
+.ev-root { display: flex; flex-direction: column; gap: 14px; }
+.ev-switch { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ev-switch__btn {
+  font: 700 1.05rem var(--font-body); padding: 12px 22px; border-radius: 999px;
+  background: #1c1c1c; color: #ddd; border: 1px solid var(--border-strong); cursor: pointer;
+}
+.ev-switch__btn.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ev-status { color: #e8a33d; font-size: 0.9rem; }
+.ev-empty { color: var(--text-muted); }
+
+.ev-alert {
+  background: #7a1a1a; border: 2px solid #ff5a5a; color: #fff; border-radius: 14px;
+  padding: 14px 18px; font-size: 1.15rem; font-weight: 600; animation: ev-pulse 1.6s ease-in-out infinite;
+}
+.ev-alert strong { font-size: 1.5rem; }
+@keyframes ev-pulse { 50% { background: #a32222; } }
+
+.ev-grid { display: grid; gap: 12px; }
+.ev-grid--kitchen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ev-bar-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 0.42fr); gap: 14px; align-items: start; }
+.ev-grid--bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .ev-bar-layout { grid-template-columns: 1fr; } .ev-grid--bar { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
+.ev-tile__tag { font-size: 0.7rem; color: #777; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.ev-root--bar .ev-tile { padding: 12px 10px 10px; }
+.ev-root--bar .ev-tile__name { min-height: 2.4em; font-size: 1rem; padding: 0 30px; }
+.ev-root--bar .ev-tile__num { font-size: 3.4rem; }
+.ev-root--bar .ev-tile__of { margin-bottom: 6px; }
+.ev-root--bar .ev-tile__minus { min-height: 56px; font-size: 2rem; }
+.ev-group { margin: 6px 0 -2px; font: 400 1.4rem var(--font-display); letter-spacing: 0.04em; color: #ccc; }
+
+.ev-tile {
+  position: relative;
+  background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 18px;
+  padding: 14px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+}
+.ev-tile.is-low { border-color: #e8a33d; }
+.ev-tile.is-low .ev-tile__num { color: #f0b54d; }
+.ev-tile.is-done { opacity: 0.55; border-color: #2e6b3e; }
+.ev-tile.is-done .ev-tile__num { color: #5fd07a; }
+.ev-tile__name { font-weight: 700; font-size: 1.1rem; line-height: 1.2; min-height: 2.4em; display: flex; flex-direction: column; justify-content: center; }
+.ev-tile__extra { font-size: 0.75rem; font-weight: 700; color: #f0b54d; }
+.ev-tile__num { font: 400 4.2rem/1 var(--font-display); color: #fff; margin-top: 4px; }
+.ev-tile__of { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; }
+.ev-tile__minus {
+  width: 100%; min-height: 64px; border-radius: 14px; border: 0; cursor: pointer;
+  background: var(--accent); color: #fff; font: 700 2.4rem/1 var(--font-body);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.ev-tile__minus:active { transform: scale(0.97); filter: brightness(1.15); }
+.ev-tile__minus:disabled { background: #2a2a2a; color: #666; cursor: default; }
+.ev-tile__undo {
+  position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 50%;
+  background: #222; border: 1px solid var(--border-strong); color: #aaa; font-size: 1.2rem; line-height: 1; cursor: pointer;
+  touch-action: manipulation;
+}
+.ev-tile__undo:disabled { visibility: hidden; }
+
+/* Cocina — iPad mini portrait: two big columns, bigger numbers */
+.ev-root--kitchen .ev-tile { padding: 12px; }
+.ev-root--kitchen .ev-tile__name { padding: 0 36px; min-height: 2.6em; }
+.ev-root--kitchen .ev-tile__num { font-size: 4.2rem; margin-top: 0; }
+.ev-root--kitchen .ev-tile__of { margin-bottom: 8px; }
+.ev-root--kitchen .ev-tile__minus { min-height: 64px; }
+.ev-root--kitchen .ev-alert { padding: 8px 14px; font-size: 0.95rem; animation: none; }
+.ev-root--kitchen .ev-alert strong { font-size: 1.1rem; }
+
+.ev-extras { background: #121212; border: 1px dashed var(--border-strong); border-radius: 16px; padding: 14px; }
+.ev-extras__head { font-weight: 700; margin-bottom: 10px; }
+.ev-extras__head small { display: block; font-weight: 400; color: var(--text-muted); font-size: 0.85rem; }
+.ev-extras__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ev-extra { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: center; }
+.ev-extra__add {
+  min-height: 56px; border-radius: 12px; border: 1px solid #e8a33d; background: #2b2110; color: #f6c76a;
+  font: 700 1rem var(--font-body); cursor: pointer; touch-action: manipulation;
+}
+.ev-extra__undo { background: none; border: 1px solid var(--border-strong); color: #aaa; border-radius: 10px; padding: 6px; cursor: pointer; }
+.ev-extra__undo:disabled { visibility: hidden; }
+.ev-extra__n { color: #f0b54d; font-weight: 700; min-height: 1.2em; }
+
+.ev-beer { background: var(--bg-elevated); border: 2px solid var(--border-strong); border-radius: 18px; padding: 16px; }
+.ev-beer.is-over { border-color: #ff5a5a; }
+.ev-beer__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.ev-beer__head h3 { margin: 0; font: 400 1.6rem var(--font-display); letter-spacing: 0.04em; }
+.ev-beer__head small { color: var(--text-muted); }
+.ev-beer__total { font-size: 1.2rem; color: #ccc; text-align: right; }
+.ev-beer__total span { font: 400 3.4rem/1 var(--font-display); color: #fff; }
+.ev-beer__total em { display: block; font-style: normal; font-weight: 700; color: #5fd07a; font-size: 1rem; }
+.ev-beer.is-over .ev-beer__total em { color: #ff7a7a; }
+.ev-beer__bar { height: 10px; background: #262626; border-radius: 999px; margin: 12px 0; overflow: hidden; }
+.ev-beer__bar i { display: block; height: 100%; background: #5fd07a; border-radius: 999px; }
+.ev-beer.is-over .ev-beer__bar i { background: #ff5a5a; }
+.ev-beer__brands { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.ev-brand {
+  position: relative; background: #121212; border-radius: 14px; padding: 10px 56px 10px 14px;
+  display: grid; grid-template-columns: 1fr auto 120px; align-items: center; gap: 12px;
+}
+.ev-brand .ev-tile__undo { top: 50%; transform: translateY(-50%); right: 8px; }
+.ev-brand__name { font-weight: 700; font-size: 1.1rem; }
+.ev-brand__n { font: 400 3rem/1 var(--font-display); min-width: 1.4em; text-align: right; }
+.ev-brand__plus {
+  width: 100%; min-height: 64px; border-radius: 14px; border: 0; background: #2e6b3e; color: #fff;
+  font: 700 2.4rem/1 var(--font-body); cursor: pointer; touch-action: manipulation;
+}
+.ev-brand__plus:active { transform: scale(0.97); filter: brightness(1.15); }
+
+.ev-charge { background: #1d1508; border: 1px solid #e8a33d; border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; }
+.ev-charge strong { color: #f6c76a; }
+.ev-foot { display: flex; justify-content: flex-end; padding-top: 8px; }
+.ev-reset { background: none; border: 1px solid #553; color: #999; border-radius: 10px; padding: 8px 14px; cursor: pointer; }

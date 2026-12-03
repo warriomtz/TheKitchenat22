@@ -498,6 +498,22 @@
       if (!res.ok) throw new Error(data.error || "attention_" + res.status);
       return data;
     },
+    /** Event tab (pre-paid kitchen/bar items for a private event). */
+    async eventView(code) {
+      const res = await fetch(apiUrl("/api/event"), { headers: adminHeaders(code), cache: "no-store" });
+      if (!res.ok) throw new Error("event_" + res.status);
+      return res.json();
+    },
+    async eventAction(payload, code) {
+      const res = await fetch(apiUrl("/api/event"), {
+        method: "POST",
+        headers: adminHeaders(code, { "Content-Type": "application/json" }),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "event_" + res.status);
+      return data;
+    },
     /** Magnet tracker tab (which apartments already have a magnet). */
     async magnetsView(code) {
       const res = await fetch(apiUrl("/api/magnets"), { headers: adminHeaders(code), cache: "no-store" });

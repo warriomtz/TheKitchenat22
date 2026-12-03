@@ -2639,6 +2639,11 @@
       loadOrders(true);
     }
     if (tab === "magnets" && window.MagnetsMap) MagnetsMap.load(ADMIN_CODE);
+    document.body.classList.toggle("is-event-tab", tab === "event");
+    if (window.EventBoard) {
+      if (tab === "event") EventBoard.load(ADMIN_CODE);
+      else EventBoard.stop();
+    }
     if (tab === "sports" && window.SportsCal) SportsCal.render();
     if (tab === "traffic") loadTraffic();
     if (tab === "surveys") loadSurveys();
