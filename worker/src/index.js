@@ -172,7 +172,7 @@ const INV_DEFAULT = {
     huevo: { name: "Huevo", unit: "piezas", group: "Huevo", qty: 0, min: 2 },
     tocino: { name: "Tocino", unit: "g", group: "Carnes frías", qty: 680, min: 165 },
     galletas: { name: "Galletas", unit: "piezas", group: "Dulces", qty: 6, min: 2 },
-    "pulled-pork": { name: "Pulled pork", unit: "porciones", group: "Proteínas", qty: null, min: 2 }, // stock entered by Mario
+    "pulled-pork": { name: "Cochinita pibil", unit: "porciones", group: "Proteínas", qty: null, min: 2 }, // stock entered by Mario
     "cebolla-curtida": { name: "Cebolla morada curtida", unit: "porciones", group: "Verdura", qty: null, min: null },
     "mix-burrito": { name: "Mix burrito (carne, arroz y frijol)", unit: "porciones", group: "Proteínas", qty: null, min: 2, packText: "1 cubo (100 g carne + 100 g arroz + 100 g frijol)", packQty: 1, cookAlert: true, lowMsg: "🌯 HAY QUE COCINAR MIX DE BURRITO (quedan {n})" },
     "tortilla-harina": { name: "Tortilla de harina", unit: "piezas", group: "Panes y harinas", qty: null, min: null, packText: "paquete de 10", packQty: 10, packCost: 52 },
@@ -1096,7 +1096,7 @@ export class KitchenStore extends DurableObject {
     }
     // Pulled pork sandwich (Mario 2026-11-27): 1 portion of pulled pork + side (salad or potato wedges); stock entered by Mario.
     if (!inv.pulledPork1127) {
-      if (!inv.items["pulled-pork"]) inv.items["pulled-pork"] = { name: "Pulled pork", unit: "porciones", group: "Proteínas", qty: null, min: 2 };
+      if (!inv.items["pulled-pork"]) inv.items["pulled-pork"] = { name: "Cochinita pibil", unit: "porciones", group: "Proteínas", qty: null, min: 2 };
       // optional = never blocks the dish
       if (!inv.items["cebolla-curtida"]) inv.items["cebolla-curtida"] = { name: "Cebolla morada curtida", unit: "porciones", group: "Verdura", qty: null, min: null };
       inv.recipes = inv.recipes || {};
@@ -1118,6 +1118,12 @@ export class KitchenStore extends DurableObject {
       const it = inv.items["cebolla-curtida"];
       if (it && it.unit === "g") it.unit = "porciones";
       inv.cebollaPorcion1127 = true;
+      this.kvSet("kitchenInv", inv);
+    }
+    // Pulled pork renamed "Cochinita pibil" (Mario 2026-12-04); ids stay so history and stock keep working.
+    if (!inv.cochinita1204) {
+      if (inv.items["pulled-pork"]) inv.items["pulled-pork"].name = "Cochinita pibil";
+      inv.cochinita1204 = true;
       this.kvSet("kitchenInv", inv);
     }
     // Pulled pork also offers french fries as a side, no extra charge (Mario 2026-11-27).
@@ -2314,14 +2320,14 @@ export class KitchenStore extends DurableObject {
         if (!items.some((i) => i.id === "f-pulled-pork")) {
           items.splice(idx, 0, {
             id: "f-pulled-pork",
-            name: "Pulled pork sandwich",
+            name: "Cochinita pibil sandwich",
             price: 189,
             notesKey: "pulledPorkNote",
             flags: ["side", "burgerSides"],
             isNew: true,
             img: "assets/products/f-pulled-pork.jpg",
-            name_en: "Pulled pork sandwich",
-            name_ja: "プルドポークサンド",
+            name_en: "Cochinita pibil sandwich",
+            name_ja: "コチニータ・ピビル・サンド",
           });
         }
         sb.items = items;
@@ -2332,6 +2338,24 @@ export class KitchenStore extends DurableObject {
     }
   }
   /** One-time (2026-11-27): pulled pork side = salad, french fries or potato wedges (same as the burger, no extra charge). */
+  /** One-time (2026-12-04): "Pulled pork sandwich" renamed "Cochinita pibil sandwich" (same id, price and sides). */
+  seedCochinita1204(menu) {
+    if (this.kvGet("cochinita1204", false)) return;
+    for (const cat of Object.values(menu || {})) {
+      for (const sb of Object.values((cat && cat.subcategories) || {})) {
+        for (const it of sb.items || []) {
+          if (it.id === "f-pulled-pork") {
+            it.name = "Cochinita pibil sandwich";
+            it.name_en = "Cochinita pibil sandwich";
+            it.name_ja = "コチニータ・ピビル・サンド";
+            this.kvSet("menu", menu);
+            this.kvSet("cochinita1204", true);
+            return;
+          }
+        }
+      }
+    }
+  }
   seedPulledPorkSides1127(menu) {
     if (this.kvGet("pulledPorkSides1127", false)) return;
     for (const cat of Object.values(menu || {})) {
@@ -3349,6 +3373,7 @@ export class KitchenStore extends DurableObject {
           this.seedDrinks1125(menu);
           this.seedPulledPork1127(menu);
           this.seedPulledPorkSides1127(menu);
+          this.seedCochinita1204(menu);
           return [200, { menu }];
         }
         case "/api/announcement":
