@@ -14,6 +14,14 @@
     /* storage unavailable: default view */
   }
   const root = () => document.getElementById("eventRoot");
+  /* always use the code of the current login (it can change after a re-login) */
+  const code = () => {
+    try {
+      return sessionStorage.getItem("kitchen-admin-code") || ui.code;
+    } catch {
+      return ui.code;
+    }
+  };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const pending = (x) => x.total + (x.extra || 0) - x.used;
   const beerUsed = (ev) => ev.beer.brands.reduce((n, b) => n + b.count, 0);
@@ -112,7 +120,7 @@
     const switcher = `<div class="ev-switch" role="tablist">
       <button type="button" class="ev-switch__btn${ui.view === "kitchen" ? " is-on" : ""}" data-ev-view="kitchen">🍳 Cocina</button>
       <button type="button" class="ev-switch__btn${ui.view === "bar" ? " is-on" : ""}" data-ev-view="bar">🍸 Barra</button>
-      <span class="ev-status">${ui.ok ? "" : "⚠️ Sin conexión, reintentando…"}</span>
+      <span class="ev-status">${ui.ok ? "" : `⚠️ Sin conexión, reintentando… <small>(${esc(ui.err || "")})</small> <button type="button" class="ev-retry" data-ev-retry>Reintentar</button>`}</span>
     </div>`;
     if (!ev) {
       el.innerHTML = switcher + `<p class="ev-empty">${ui.ok ? "Cargando…" : "No se pudo cargar el evento."}</p>`;
@@ -129,6 +137,10 @@
     if (ui.bound) return;
     ui.bound = true;
     el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-ev-retry]")) {
+        load();
+        return;
+      }
       const v = e.target.closest("[data-ev-view]");
       if (v) {
         ui.view = v.dataset.evView;
@@ -168,7 +180,7 @@
     render();
     ui.inflight++;
     try {
-      const d = await KitchenStore.eventAction(p, ui.code);
+      const d = await KitchenStore.eventAction(p, code());
       ui.ok = true;
       if (--ui.inflight === 0 && d && d.event) ui.ev = d.event;
     } catch {
@@ -184,12 +196,14 @@
     if (!window.KitchenStore || !KitchenStore.eventView) return;
     if (ui.inflight) return;
     try {
-      const d = await KitchenStore.eventView(ui.code);
+      const d = await KitchenStore.eventView(code());
       if (ui.inflight) return;
       ui.ev = d && d.event;
       ui.ok = true;
-    } catch {
+      ui.err = "";
+    } catch (err) {
       ui.ok = false;
+      ui.err = (err && err.message) || "";
     }
     render();
   }
