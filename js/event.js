@@ -15,7 +15,7 @@
   }
   const root = () => document.getElementById("eventRoot");
   /* always use the code of the current login (it can change after a re-login) */
-  const code = () => {
+  const adminCode = () => {
     try {
       return sessionStorage.getItem("kitchen-admin-code") || ui.code;
     } catch {
@@ -180,7 +180,7 @@
     render();
     ui.inflight++;
     try {
-      const d = await KitchenStore.eventAction(p, code());
+      const d = await KitchenStore.eventAction(p, adminCode());
       ui.ok = true;
       if (--ui.inflight === 0 && d && d.event) ui.ev = d.event;
     } catch {
@@ -196,7 +196,7 @@
     if (!window.KitchenStore || !KitchenStore.eventView) return;
     if (ui.inflight) return;
     try {
-      const d = await KitchenStore.eventView(code());
+      const d = await KitchenStore.eventView(adminCode());
       if (ui.inflight) return;
       ui.ev = d && d.event;
       ui.ok = true;
