@@ -9,76 +9,80 @@
 (function () {
   "use strict";
 
-  const MONTH = { y: 2026, m: 11 };
+  const MONTH = { y: 2026, m: 12 };
 
   const SPORTS = {
     nfl: { label: "NFL", icon: "🏈" },
     nba: { label: "NBA", icon: "🏀" },
     f1: { label: "F1", icon: "🏎" },
-    mx: { label: "Liga MX", icon: "⚽" },
+    mx: { label: "Futbol", icon: "⚽" },
     mlb: { label: "Béisbol", icon: "⚾" },
   };
 
   const EVENTS = [
-    /* —— NFL —— */
-    { d: "2026-11-02", s: "nfl", title: "Bears @ Seahawks", note: "Lunes por la noche · hora por confirmar" },
-    { d: "2026-11-05", s: "nfl", title: "Jaguars @ Ravens", note: "Jueves por la noche" },
-    { d: "2026-11-08", t: "08:30", s: "nfl", title: "Bengals @ Falcons", where: "Madrid", approx: true },
-    { d: "2026-11-08", t: "15:25", s: "nfl", title: "Packers @ Patriots", approx: true },
-    { d: "2026-11-08", t: "19:20", s: "nfl", title: "Buccaneers @ Bears", note: "Sunday Night · NBC", approx: true },
-    { d: "2026-11-09", t: "19:15", s: "nfl", title: "Bills @ Vikings", note: "Monday Night · ESPN", approx: true },
-    { d: "2026-11-12", s: "nfl", title: "Commanders @ Giants", note: "Jueves por la noche · Amazon" },
-    { d: "2026-11-15", t: "08:30", s: "nfl", title: "Patriots vs Lions", where: "Múnich", approx: true },
-    { d: "2026-11-16", s: "nfl", title: "Chargers @ Ravens", note: "Lunes por la noche" },
-    { d: "2026-11-19", s: "nfl", title: "Colts @ Texans", note: "Jueves por la noche" },
-    { d: "2026-11-22", t: "19:20", s: "nfl", title: "Vikings vs 49ers", where: "Estadio Banorte, CDMX", note: "Sunday Night · NBC / Telemundo" },
-    { d: "2026-11-25", t: "19:00", s: "nfl", title: "Packers @ Rams", note: "Víspera de Thanksgiving · Netflix", approx: true },
-    { d: "2026-11-26", t: "12:00", s: "nfl", title: "Bears @ Lions", note: "Thanksgiving · CBS", approx: true },
-    { d: "2026-11-26", t: "19:20", s: "nfl", title: "Chiefs @ Bills", note: "Thanksgiving noche · NBC", approx: true },
-    { d: "2026-11-27", s: "nfl", title: "Juego de Black Friday", where: "Pittsburgh", note: "Amazon" },
-    { d: "2026-11-29", s: "nfl", title: "Domingo de 10 juegos", note: "Semana 12" },
-    { d: "2026-11-30", s: "nfl", title: "Panthers @ Buccaneers", note: "Monday Night · ESPN" },
+    /* —— NFL (horario ET − 1 h) —— */
+    { d: "2026-12-03", t: "19:15", s: "nfl", title: "Chiefs @ Rams", note: "Thursday Night · Prime · ganó KC 17-10" },
+    { d: "2026-12-06", s: "nfl", title: "Domingo de 12 juegos", note: "Semana 13" },
+    { d: "2026-12-07", t: "19:15", s: "nfl", title: "Cowboys @ Seahawks", note: "Monday Night · ESPN" },
+    { d: "2026-12-10", t: "19:15", s: "nfl", title: "Vikings @ Patriots", note: "Thursday Night · Prime" },
+    { d: "2026-12-13", t: "12:00", s: "nfl", title: "9 juegos de mediodía", note: "Semana 14 · Chiefs @ Bengals, Colts @ Eagles, Bucs @ Ravens…" },
+    { d: "2026-12-13", t: "15:25", s: "nfl", title: "Rams @ 49ers · Giants @ Seahawks", note: "Chargers @ Raiders 3:05 pm" },
+    { d: "2026-12-13", t: "19:20", s: "nfl", title: "Bills @ Packers", note: "Sunday Night · NBC" },
+    { d: "2026-12-14", t: "19:15", s: "nfl", title: "Steelers @ Jaguars", note: "Monday Night · ESPN" },
+    { d: "2026-12-17", t: "19:15", s: "nfl", title: "49ers @ Chargers", note: "Thursday Night · Prime" },
+    { d: "2026-12-19", t: "16:00", s: "nfl", title: "Seahawks @ Eagles", note: "Sábado de NFL" },
+    { d: "2026-12-19", t: "19:20", s: "nfl", title: "Bears @ Bills", note: "Sábado de NFL" },
+    { d: "2026-12-20", t: "12:00", s: "nfl", title: "8 juegos de mediodía", note: "Semana 15 · Ravens @ Steelers, Dolphins @ Packers…" },
+    { d: "2026-12-20", t: "15:25", s: "nfl", title: "Cowboys @ Rams · Broncos @ Raiders", note: "Jets @ Cardinals 3:05 pm" },
+    { d: "2026-12-20", t: "19:20", s: "nfl", title: "Lions @ Vikings", note: "Sunday Night · NBC" },
+    { d: "2026-12-21", t: "19:15", s: "nfl", title: "Patriots @ Chiefs", note: "Monday Night · ESPN" },
+    { d: "2026-12-24", t: "19:15", s: "nfl", title: "Texans @ Eagles", note: "Nochebuena · Thursday Night" },
+    { d: "2026-12-25", t: "12:00", s: "nfl", title: "Packers @ Bears", note: "Navidad" },
+    { d: "2026-12-25", t: "15:30", s: "nfl", title: "Bills @ Broncos", note: "Navidad" },
+    { d: "2026-12-25", t: "19:15", s: "nfl", title: "Rams @ Seahawks", note: "Navidad" },
+    { d: "2026-12-26", s: "nfl", title: "Posibles juegos de sábado", note: "Bucs @ Falcons, Bengals @ Colts, Commanders @ Vikings, Panthers @ Steelers se reparten entre sábado 26 y domingo 27 (por confirmar)" },
+    { d: "2026-12-27", t: "12:00", s: "nfl", title: "Juegos de mediodía", note: "Semana 16 · Chargers @ Dolphins, Browns @ Ravens…" },
+    { d: "2026-12-27", t: "15:25", s: "nfl", title: "49ers @ Chiefs", note: "Titans @ Raiders 3:05 pm" },
+    { d: "2026-12-27", t: "19:20", s: "nfl", title: "Jaguars @ Cowboys", note: "Sunday Night · NBC" },
+    { d: "2026-12-28", t: "19:15", s: "nfl", title: "Giants @ Lions", note: "Monday Night · ESPN" },
+    { d: "2026-12-31", t: "19:15", s: "nfl", title: "Ravens @ Bengals", note: "Fin de año · Thursday Night" },
 
     /* —— NBA —— */
-    { d: "2026-11-02", s: "nba", title: "Juegan los 30 equipos", note: "El martes 3 (elecciones) no hay partidos" },
-    { d: "2026-11-06", s: "nba", title: "NBA Cup · fase de grupos", note: "Trae Young regresa a Atlanta" },
-    { d: "2026-11-07", t: "20:00", s: "nba", title: "Nuggets vs Pacers", where: "Arena CDMX", note: "ESPN · la NBA aún no anuncia hora (suelen ser 8–8:30 pm)", approx: true },
-    { d: "2026-11-13", s: "nba", title: "NBA Cup · fase de grupos" },
-    { d: "2026-11-20", s: "nba", title: "NBA Cup · fase de grupos" },
-    { d: "2026-11-24", s: "nba", title: "NBA Cup · Cup Night" },
-    { d: "2026-11-25", s: "nba", title: "NBA Cup · Cup Night" },
-    { d: "2026-11-27", s: "nba", title: "NBA Cup · cierra fase de grupos" },
+    { d: "2026-12-04", to: "2026-12-05", s: "nba", title: "NBA Cup · cuartos de final", note: "Pasaron Hawks, Spurs y Celtics" },
+    { d: "2026-12-08", s: "nba", title: "NBA Cup · semifinales", note: "Prime Video · hora por confirmar" },
+    { d: "2026-12-11", t: "19:00", s: "nba", title: "NBA Cup · Final", where: "Hinkle Fieldhouse, Indianapolis", note: "Prime Video" },
+    { d: "2026-12-25", t: "11:00", s: "nba", title: "Spurs @ Knicks", note: "Navidad · revancha de las Finales" },
+    { d: "2026-12-25", t: "13:30", s: "nba", title: "Heat @ Celtics", note: "Navidad" },
+    { d: "2026-12-25", t: "16:00", s: "nba", title: "76ers @ Lakers", note: "Navidad · LeBron regresa a L.A." },
+    { d: "2026-12-25", t: "19:00", s: "nba", title: "Thunder @ Timberwolves", note: "Navidad" },
+    { d: "2026-12-25", t: "21:30", s: "nba", title: "Nuggets @ Warriors", note: "Navidad" },
 
     /* —— F1 —— */
-    { d: "2026-11-06", to: "2026-11-08", s: "f1", title: "GP de Brasil (fin de semana)", where: "Interlagos" },
-    { d: "2026-11-08", t: "11:00", s: "f1", title: "Carrera · GP de Brasil", where: "São Paulo" },
-    { d: "2026-11-19", to: "2026-11-21", s: "f1", title: "GP de Las Vegas (fin de semana)" },
-    { d: "2026-11-21", t: "22:00", s: "f1", title: "Carrera · GP de Las Vegas", note: "Carrera nocturna, sábado" },
-    { d: "2026-11-27", to: "2026-11-29", s: "f1", title: "GP de Qatar (fin de semana)", where: "Lusail" },
-    { d: "2026-11-29", t: "10:00", s: "f1", title: "Carrera · GP de Qatar", where: "Lusail" },
+    { d: "2026-12-04", to: "2026-12-06", s: "f1", title: "GP de Abu Dabi (fin de semana)", where: "Yas Marina" },
+    { d: "2026-12-06", t: "07:00", s: "f1", title: "Carrera · GP de Abu Dabi", note: "Última carrera de 2026 · regresa en marzo" },
 
-    /* —— Liga MX (Apertura 2026) —— */
-    { d: "2026-11-07", t: "18:00", s: "mx", title: "Tigres vs Cruz Azul", note: "Jornada 16" },
-    { d: "2026-11-07", t: "21:00", s: "mx", title: "Pumas vs América", note: "Jornada 16" },
-    { d: "2026-11-07", s: "mx", title: "Atlas vs Pachuca", where: "Estadio Jalisco", note: "Jornada 16 · hora por confirmar" },
-    { d: "2026-11-09", to: "2026-11-17", s: "mx", title: "Pausa por Fecha FIFA" },
-    { d: "2026-11-20", to: "2026-11-22", s: "mx", title: "Jornada 17 (última de la fase regular)" },
-    { d: "2026-11-21", t: "22:00", s: "mx", title: "Tigres vs América", note: "Jornada 17" },
-    { d: "2026-11-22", t: "18:07", s: "mx", title: "Chivas vs Cruz Azul", note: "Jornada 17" },
-    { d: "2026-11-25", to: "2026-11-26", s: "mx", title: "Liguilla · cuartos de final (ida)" },
-    { d: "2026-11-28", to: "2026-11-29", s: "mx", title: "Liguilla · cuartos de final (vuelta)" },
+    /* —— Futbol: Liga MX Apertura 2026 + Copa Intercontinental —— */
+    { d: "2026-12-02", t: "20:00", s: "mx", title: "Toluca 2-1 Cruz Azul", note: "Semifinal ida" },
+    { d: "2026-12-03", t: "21:00", s: "mx", title: "Monterrey 0-0 Chivas", note: "Semifinal ida" },
+    { d: "2026-12-05", t: "21:00", s: "mx", title: "Cruz Azul 2-0 Toluca", note: "Semifinal vuelta · Cruz Azul a la final" },
+    { d: "2026-12-06", t: "20:07", s: "mx", title: "Chivas 1-1 Monterrey", where: "Estadio Akron", note: "Semifinal vuelta · Chivas a la final" },
+    { d: "2026-12-09", t: "11:00", s: "mx", title: "Toluca vs Palmeiras", where: "Doha, Qatar", note: "Copa Intercontinental · Derbi de las Américas" },
+    { d: "2026-12-10", t: "20:00", s: "mx", title: "FINAL ida · Cruz Azul vs Chivas", where: "Estadio Banorte, CDMX" },
+    { d: "2026-12-12", t: "11:00", s: "mx", title: "Copa Challenger (si gana Toluca)", where: "Doha", note: "vs Mamelodi Sundowns" },
+    { d: "2026-12-13", t: "20:07", s: "mx", title: "FINAL vuelta · Chivas vs Cruz Azul", where: "Estadio Akron, Zapopan", note: "Se define el campeón" },
+    { d: "2026-12-16", t: "10:00", s: "mx", title: "Final Copa Intercontinental", where: "Al Rayyan, Qatar", note: "PSG vs ganador de la Challenger" },
 
     /* —— Béisbol —— */
-    { d: "2026-11-01", s: "mlb", title: "MLB terminó: Brewers campeones", note: "Sin juegos de MLB en noviembre" },
-    { d: "2026-11-22", s: "mlb", title: "Cierra la primera vuelta de la LMP", note: "Liga Mexicana del Pacífico · Charros de Jalisco, bicampeones" },
+    { d: "2026-12-01", s: "mlb", title: "LMP · segunda vuelta en curso", note: "Charros de Jalisco van por el tricampeonato · sin MLB hasta marzo" },
+    { d: "2026-12-30", s: "mlb", title: "Cierra la temporada regular de la LMP", note: "Se definen los 8 equipos de playoffs" },
   ];
 
-  /* —— Después de noviembre (para ir planeando) —— */
+  /* —— Después de diciembre (para ir planeando) —— */
   const NEXT = [
-    "2 · 3 · 5 · 6 dic — Liguilla: semifinales",
-    "4 · 5 dic — NBA Cup: cuartos de final",
-    "9 dic — Toluca debuta en la Copa Intercontinental (Qatar)",
-    "24 dic — posible final del Apertura 2026 si Toluca avanza",
+    "Enero — playoffs de la LMP; NFL cierra temporada regular y arrancan sus playoffs",
+    "Enero — arranca el Clausura 2027 de la Liga MX",
+    "Febrero — Serie del Caribe 2027 en Hermosillo",
+    "Marzo — regresa la F1",
   ];
 
   const DOW = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -241,7 +245,7 @@
     const body = ui.view === "agenda" ? renderAgenda(by, today) : renderMonth(by, today);
     root.innerHTML = `${renderFilters()}${body}
       <p class="sp-foot">Horarios en hora de Guadalajara. «≈» = hora convertida desde otra zona o por confirmar; revisa antes de apartar el salón o la cocina.</p>
-      <div class="adm-card sp-next"><h3 class="report-apt-title">Lo que sigue en diciembre</h3><ul class="sp-nextlist">${NEXT.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
+      <div class="adm-card sp-next"><h3 class="report-apt-title">Después de diciembre</h3><ul class="sp-nextlist">${NEXT.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`;
     bind(root);
   }
 
