@@ -162,7 +162,7 @@ window.KITCHEN_MENU = {
           { id: "f-bagel-pizza", name: "Bagel pizza", price: 140, notesKey: "includesSide", flags: ["side"], img: "assets/products/f-bagel-pizza.jpg" },
           { id: "f-bagel-h", name: "Bagel de huevo con tocino", price: 175, notesKey: "includesSide", flags: ["side"], img: "assets/products/f-bagel-h.jpg" },
           { id: "f-salmon-plate", name: "Salmón con ensalada y papas gajo", price: 300, notes: "", flags: [], img: "assets/products/f-salmon-plate.jpg" },
-          { id: "f-waffle-m", name: "Chicken and Waffle", price: 175, notes: "", flags: [], img: "assets/products/f-waffle-m.jpg" },
+          { id: "f-waffle-m", name: "Chicken and Waffle", price: 175, notes: "", flags: [], isHidden: true, img: "assets/products/f-waffle-m.jpg" },
           { id: "f-burger", name: "Hamburguesa Res o Pollo", price: 189, notesKey: "includesSide", flags: ["burger", "side"], img: "assets/products/f-burger.jpg" },
           { id: "f-burrito", name: "Burrito", price: 189, notesKey: "burritoNote", flags: ["side", "chipsUpgrade"], isNew: true, img: "assets/products/f-burrito.jpg" },
           { id: "f-empanadas", name: "Empanadas de carne (orden de 3)", price: 189, notesKey: "empanadasNote", flags: ["side", "chipsUpgrade"], img: "assets/products/f-empanadas.jpg" },
@@ -187,7 +187,7 @@ window.KITCHEN_MENU = {
       Dulces: {
         label: "Dulces",
         items: [
-          { id: "f-waffle-d", name: "Waffle dulce", price: 115, notesKey: "waffleNote", flags: ["waffle"], img: "assets/products/f-waffle-d.jpg" },
+          { id: "f-waffle-d", name: "Waffle dulce", price: 115, notesKey: "waffleNote", flags: ["waffle"], isHidden: true, img: "assets/products/f-waffle-d.jpg" },
           { id: "f-galletas", name: "Galletas", price: 25, notes: "", flags: [], img: "assets/products/f-galletas.jpg" },
           { id: "f-stroopwafel", name: "Stroopwafel", price: 25, notes: "", flags: [], isNew: true, img: "assets/products/f-stroopwafel.jpg" },
           { id: "f-paletas", name: "Paletas", price: 35, notes: "", flags: ["paletas"], img: "assets/products/f-paletas.jpg" },
