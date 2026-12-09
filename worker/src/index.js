@@ -2339,6 +2339,25 @@ export class KitchenStore extends DurableObject {
   }
   /** One-time (2026-11-27): pulled pork side = salad, french fries or potato wedges (same as the burger, no extra charge). */
   /** One-time (2026-12-04): "Pulled pork sandwich" renamed "Cochinita pibil sandwich" (same id, price and sides). */
+  /** One-time (2026-12-09): hide Waffle dulce and Chicken and Waffle (same as "Ocultar" in 📸 Menú; "Mostrar" brings them back). */
+  seedHideWaffles1209(menu) {
+    if (this.kvGet("hideWaffles1209", false)) return;
+    const ids = new Set(["f-waffle-d", "f-waffle-m"]);
+    let n = 0;
+    for (const cat of Object.values(menu || {})) {
+      for (const sb of Object.values((cat && cat.subcategories) || {})) {
+        for (const it of sb.items || []) {
+          if (ids.has(it.id)) {
+            it.isHidden = true;
+            n++;
+          }
+        }
+      }
+    }
+    if (!n) return;
+    this.kvSet("menu", menu);
+    this.kvSet("hideWaffles1209", true);
+  }
   seedCochinita1204(menu) {
     if (this.kvGet("cochinita1204", false)) return;
     for (const cat of Object.values(menu || {})) {
@@ -3374,6 +3393,7 @@ export class KitchenStore extends DurableObject {
           this.seedPulledPork1127(menu);
           this.seedPulledPorkSides1127(menu);
           this.seedCochinita1204(menu);
+          this.seedHideWaffles1209(menu);
           return [200, { menu }];
         }
         case "/api/announcement":
