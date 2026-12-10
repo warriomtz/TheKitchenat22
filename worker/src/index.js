@@ -3418,8 +3418,12 @@ export class KitchenStore extends DurableObject {
           return [200, this.readStock()];
         case "/api/kitchen-shopping-list":
           return [200, this.shoppingList()];
-        case "/api/hours":
-          return [200, this.normalizeHours(this.kvGet("hours", null))];
+        case "/api/hours": {
+          const h = this.normalizeHours(this.kvGet("hours", null));
+          // Temporary (Mario 2026-12-10): stay closed until 2:15 pm Guadalajara today; nothing is stored, it ends by itself.
+          if (Date.now() < Date.parse("2026-12-10T20:15:00Z")) return [200, { ...h, forceClosed: true, forceOpen: false }];
+          return [200, h];
+        }
         case "/api/menu": {
           const menu = this.kvGet("menu", null);
           if (!menu || !Object.keys(menu).length) return [404, { error: "menu_missing" }];
