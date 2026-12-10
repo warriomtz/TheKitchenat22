@@ -122,17 +122,35 @@
     }
   };
 
+  const fmtDay = (iso) => {
+    try {
+      return new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+    } catch {
+      return "";
+    }
+  };
+
   function giveAdminView(ev) {
     const g = ev.give;
     const left = giveLeft(ev);
     const rows = g.claims
       .slice()
       .reverse()
-      .map(
-        (c) => `<li><strong>${esc(c.apt)}</strong><span>${esc(fmtTime(c.at))}</span>
-          <button type="button" class="ev-give__undo" data-give="unclaim" data-id="${esc(c.id)}">↺ quitar</button></li>`
-      )
+      .map((c) => {
+        const h = c.hist || {};
+        const n = (h.orders || 0) + (h.visits || 0);
+        const tag = h.known
+          ? `<span class="ev-give__tag is-client">Cliente · ${n} ${n === 1 ? "pedido" : "pedidos"}${h.last ? ` · último ${esc(fmtDay(h.last))}` : ""}</span>`
+          : `<span class="ev-give__tag is-new">🆕 Primera vez · dale imán 🧲</span>`;
+        const who = h.name ? `<em>${esc(h.name)}</em>` : "";
+        const vac = h.vacant ? `<span class="ev-give__tag is-warn">marcado vacío en Torre</span>` : "";
+        return `<li class="${h.known ? "is-client" : "is-new"}"><strong>${esc(c.apt)}</strong>
+          <div class="ev-give__who">${tag}${vac}${who}</div>
+          <span class="ev-give__time">${esc(fmtTime(c.at))}</span>
+          <button type="button" class="ev-give__undo" data-give="unclaim" data-id="${esc(c.id)}">↺ quitar</button></li>`;
+      })
       .join("");
+    const sm = g.summary || { known: 0, fresh: 0 };
     return `<div class="ev-give">
       <div class="ev-give__top">
         <div><h3>🎄 ${esc(g.title || "Posada")} · cervezas de regalo</h3>
@@ -144,6 +162,11 @@
         <div><span>${g.claims.length}</span>entregadas</div>
         <div><span>${g.total}</span>en total</div>
       </div>
+      ${
+        g.claims.length
+          ? `<div class="ev-give__mix"><div class="is-client"><span>${sm.known}</span>ya eran clientes</div><div class="is-new"><span>${sm.fresh}</span>primera vez · imanes por dar 🧲</div></div>`
+          : ""
+      }
       <div class="ev-give__cols">
         <div class="ev-give__list"><h4>Entregadas</h4>${rows ? `<ol>${rows}</ol>` : `<p class="ev-empty">Aún nadie.</p>`}</div>
         <div class="ev-give__cfg"><h4>Ajustes</h4>

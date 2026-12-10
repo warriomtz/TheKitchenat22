@@ -50,5 +50,18 @@ const cid = j.event.give.claims[0].id;
 ok(j.event.give.claims.length === 2 && !j.event.give.claims.some((c) => c.apt === "2504"), "quitar una entrega la regresa");
 [s, j] = await call("POST", "/api/event", { action: "modeNormal" });
 ok(!j.event.mode && j.event.give.claims.length === 2, "volver a evento normal conserva la lista");
+
+// —— Historial de quien toma cerveza ——
+let r1 = await fetch(BASE + "/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderType: "apartment", apartment: "Depto 2611", name: "Test", items: [{ id: "f-guac", name: "Guacamole", qty: 1 }] }) });
+ok(r1.status === 200, "pedido previo del 2611 (" + r1.status + ")");
+[s, j] = await call("POST", "/api/event", { action: "giveSetup", total: 24, onePerApt: true, resetClaims: true });
+await call("POST", "/api/event", { action: "claim", apt: "2611" });
+[s, j] = await call("POST", "/api/event", { action: "claim", apt: "2812" });
+const c1 = j.event.give.claims.find((c) => c.apt === "2611"), c2 = j.event.give.claims.find((c) => c.apt === "2812");
+ok(c1.hist && c1.hist.known && c1.hist.orders === 1, "2611 sale como cliente (1 pedido)");
+ok(c2.hist && !c2.hist.known, "2812 sale como nuevo");
+ok(j.event.give.summary.known === 1 && j.event.give.summary.fresh === 1, "resumen 1 cliente / 1 nuevo");
+[s, j] = await call("GET", "/api/event");
+ok(j.event.give.claims.find((c) => c.apt === "2611").hist.known, "GET también trae el historial");
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);

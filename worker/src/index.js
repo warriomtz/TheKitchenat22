@@ -3045,6 +3045,42 @@ export class KitchenStore extends DurableObject {
     }
     return e;
   }
+  /**
+   * Staff view of the giveaway: each claim gets the apartment's history BEFORE it took the beer
+   * (orders to the apartment or dine-in with that apartment, plus visits logged in Torre), so Mario sees
+   * whether it is an existing customer or someone new (Mario 2026-12-09). Not stored, computed on read.
+   */
+  eventOut(e) {
+    if (!e || e.mode !== "giveaway" || !e.give || !e.give.claims.length) return e;
+    const out = JSON.parse(JSON.stringify(e));
+    const tower = this.towerRead();
+    const orders = this.listOrders().filter((o) => o && o.status !== "dismissed" && (o.orderType === "apartment" || (o.orderType === "dinein" && String(o.apartment || "").trim())));
+    for (const c of out.give.claims) {
+      const at = Date.parse(c.at) || Date.now();
+      const re = new RegExp("(?<!\\d)" + c.apt + "(?!\\d)");
+      const mine = orders.filter((o) => {
+        const ts = Date.parse(o.createdAt);
+        if (!Number.isFinite(ts) || ts >= at) return false;
+        const raw = String(o.apartment || "");
+        return raw.replace(/\D/g, "") === c.apt || re.test(raw);
+      });
+      const a = (tower.apts && tower.apts[c.apt]) || {};
+      const visits = (a.visits || []).map((v) => Date.parse(v)).filter((t) => Number.isFinite(t) && t < at);
+      const times = mine.map((o) => Date.parse(o.createdAt)).concat(visits);
+      c.hist = {
+        known: times.length > 0,
+        orders: mine.length,
+        visits: visits.length,
+        first: times.length ? new Date(Math.min(...times)).toISOString() : null,
+        last: times.length ? new Date(Math.max(...times)).toISOString() : null,
+        name: a.name || "",
+        vacant: !!(tower.vacant && tower.vacant[c.apt]),
+      };
+    }
+    const known = out.give.claims.filter((c) => c.hist.known).length;
+    out.give.summary = { known, fresh: out.give.claims.length - known };
+    return out;
+  }
   eventAdmin(data) {
     const e = this.eventRead();
     const act = str(data.action, 20);
@@ -3098,11 +3134,11 @@ export class KitchenStore extends DurableObject {
     } else if (act === "reset") {
       const fresh = this.eventDefault();
       this.kvSet("event", fresh);
-      return [200, { ok: true, event: fresh }];
+      return [200, { ok: true, event: this.eventOut(fresh) }];
     } else return [400, { error: "bad_action" }];
     e.updatedAt = nowIso();
     this.kvSet("event", e);
-    return [200, { ok: true, event: e }];
+    return [200, { ok: true, event: this.eventOut(e) }];
   }
   /** Magnet tracker (Mario 2026-11-19): which apartments already got a "Room service" magnet. Own record, separate from the Tower tab. apts[key] = ISO date placed. */
   magnetsAdmin(data) {
@@ -3446,7 +3482,7 @@ export class KitchenStore extends DurableObject {
         case "/api/attention":
           return [200, { attention: this.attentionView() }];
         case "/api/event":
-          return [200, { event: this.eventRead() }];
+          return [200, { event: this.eventOut(this.eventRead()) }];
       }
       return [404, { error: "not_found" }];
     }
