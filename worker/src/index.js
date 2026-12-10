@@ -3033,8 +3033,16 @@ export class KitchenStore extends DurableObject {
     };
   }
   eventRead() {
-    const e = this.kvGet("event", null);
-    if (!e || e.v !== 1 || !Array.isArray(e.kitchen) || !Array.isArray(e.bar) || !e.beer) return this.eventDefault();
+    let e = this.kvGet("event", null);
+    if (!e || e.v !== 1 || !Array.isArray(e.kitchen) || !Array.isArray(e.bar) || !e.beer) e = this.eventDefault();
+    // Posada del edificio (Mario 2026-12-10): 24 free beers for residents, one per apartment, typed on a touch kiosk.
+    if (!this.kvGet("posada1210", false)) {
+      e.mode = "giveaway";
+      e.give = { title: "Posada", total: 24, onePerApt: true, claims: [] };
+      e.updatedAt = nowIso();
+      this.kvSet("event", e);
+      this.kvSet("posada1210", true);
+    }
     return e;
   }
   eventAdmin(data) {
@@ -3062,6 +3070,31 @@ export class KitchenStore extends DurableObject {
       if (!b) return [400, { error: "bad_item" }];
       if (act === "beer") b.count++;
       else if (b.count > 0) b.count--;
+    } else if (act === "claim") {
+      // giveaway kiosk: a resident types their apartment (floors 22–33) and takes one free item
+      const g = e.give;
+      if (e.mode !== "giveaway" || !g) return [400, { error: "no_giveaway" }];
+      const apt = String(data.apt || "").replace(/\D/g, "");
+      if (!/^(2[2-9]|3[0-3])\d{2}$/.test(apt) || Number(apt.slice(2)) < 1 || Number(apt.slice(2)) > 22) return [400, { error: "bad_apt" }];
+      if (g.claims.length >= g.total) return [409, { error: "sold_out", event: e }];
+      if (g.onePerApt && g.claims.some((c) => c.apt === apt)) return [409, { error: "already", event: e }];
+      g.claims.push({ id: crypto.randomUUID().slice(0, 8), apt, at: nowIso() });
+    } else if (act === "unclaim") {
+      const g = e.give;
+      if (!g) return [400, { error: "no_giveaway" }];
+      g.claims = g.claims.filter((c) => c.id !== id);
+    } else if (act === "giveSetup") {
+      const total = Math.max(1, Math.min(999, parseInt(data.total, 10) || 24));
+      const prev = e.give || { claims: [] };
+      e.mode = "giveaway";
+      e.give = {
+        title: str(data.title, 40) || prev.title || "Posada",
+        total,
+        onePerApt: data.onePerApt === undefined ? prev.onePerApt !== false : !!data.onePerApt,
+        claims: data.resetClaims ? [] : prev.claims || [],
+      };
+    } else if (act === "modeNormal") {
+      delete e.mode;
     } else if (act === "reset") {
       const fresh = this.eventDefault();
       this.kvSet("event", fresh);

@@ -30,5 +30,25 @@ ok(tot === 43 && tot - j.event.beer.prepaid === 3, "cerveza nacional suma sin l�
 ok(j.event.beer.brands.find((b) => b.id === "corona").count === 14, "deshacer cerveza");
 [s, j] = await call("GET", "/api/event");
 ok(j.event.beer.brands.reduce((n, b) => n + b.count, 0) === 42, "estado persiste");
+
+// —— Posada giveaway ——
+[s, j] = await call("POST", "/api/event", { action: "giveSetup", total: 3, onePerApt: true, resetClaims: true });
+ok(s === 200 && j.event.mode === "giveaway" && j.event.give.total === 3 && j.event.give.claims.length === 0, "posada: 3 cervezas, una por depto");
+[s, j] = await call("POST", "/api/event", { action: "claim", apt: "2504" });
+ok(s === 200 && j.event.give.claims.length === 1, "2504 toma su cerveza");
+[s, j] = await call("POST", "/api/event", { action: "claim", apt: "2504" });
+ok(s === 409 && j.error === "already", "2504 no puede tomar otra");
+[s, j] = await call("POST", "/api/event", { action: "claim", apt: "1504" });
+ok(s === 400 && j.error === "bad_apt", "1504 no es de la torre");
+await call("POST", "/api/event", { action: "claim", apt: "3001" });
+[s, j] = await call("POST", "/api/event", { action: "claim", apt: "2201" });
+ok(s === 200 && j.event.give.claims.length === 3, "tercera cerveza");
+[s, j] = await call("POST", "/api/event", { action: "claim", apt: "2810" });
+ok(s === 409 && j.error === "sold_out", "se acabaron");
+const cid = j.event.give.claims[0].id;
+[s, j] = await call("POST", "/api/event", { action: "unclaim", id: cid });
+ok(j.event.give.claims.length === 2 && !j.event.give.claims.some((c) => c.apt === "2504"), "quitar una entrega la regresa");
+[s, j] = await call("POST", "/api/event", { action: "modeNormal" });
+ok(!j.event.mode && j.event.give.claims.length === 2, "volver a evento normal conserva la lista");
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);

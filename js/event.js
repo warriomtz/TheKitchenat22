@@ -112,6 +112,235 @@
       ${chargeSummary(ev)}`;
   }
 
+  /* ===================== Giveaway (posada) ===================== */
+  const giveLeft = (ev) => Math.max(0, ev.give.total - ev.give.claims.length);
+  const fmtTime = (iso) => {
+    try {
+      return new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+    } catch {
+      return "";
+    }
+  };
+
+  function giveAdminView(ev) {
+    const g = ev.give;
+    const left = giveLeft(ev);
+    const rows = g.claims
+      .slice()
+      .reverse()
+      .map(
+        (c) => `<li><strong>${esc(c.apt)}</strong><span>${esc(fmtTime(c.at))}</span>
+          <button type="button" class="ev-give__undo" data-give="unclaim" data-id="${esc(c.id)}">↺ quitar</button></li>`
+      )
+      .join("");
+    return `<div class="ev-give">
+      <div class="ev-give__top">
+        <div><h3>🎄 ${esc(g.title || "Posada")} · cervezas de regalo</h3>
+          <small>Cada residente escribe su departamento en el iPad${g.onePerApt ? " · una por departamento" : ""}</small></div>
+        <button type="button" class="ev-give__open" data-kiosk-open>▶︎ Abrir pantalla para residentes</button>
+      </div>
+      <div class="ev-give__stats">
+        <div><span>${left}</span>quedan</div>
+        <div><span>${g.claims.length}</span>entregadas</div>
+        <div><span>${g.total}</span>en total</div>
+      </div>
+      <div class="ev-give__cols">
+        <div class="ev-give__list"><h4>Entregadas</h4>${rows ? `<ol>${rows}</ol>` : `<p class="ev-empty">Aún nadie.</p>`}</div>
+        <div class="ev-give__cfg"><h4>Ajustes</h4>
+          <label>Cervezas en total <input type="number" min="1" max="999" id="evGiveTotal" value="${g.total}"></label>
+          <label class="ev-give__chk"><input type="checkbox" id="evGiveOne"${g.onePerApt ? " checked" : ""}> Una por departamento</label>
+          <button type="button" class="ev-retry" data-give="save">Guardar ajustes</button>
+          <hr>
+          <button type="button" class="ev-reset" data-give="restart">Reiniciar entregas (todo a ${g.total})</button>
+          <button type="button" class="ev-reset" data-give="normal">Volver al evento de cocina/barra</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  async function giveAction(kind, id) {
+    let p = null;
+    if (kind === "unclaim") p = { action: "unclaim", id };
+    else if (kind === "save")
+      p = { action: "giveSetup", total: document.getElementById("evGiveTotal").value, onePerApt: document.getElementById("evGiveOne").checked };
+    else if (kind === "restart") {
+      if (!window.confirm("¿Reiniciar las entregas? Se borra la lista de departamentos y el contador regresa al total.")) return;
+      p = { action: "giveSetup", resetClaims: true };
+    } else if (kind === "normal") {
+      if (!window.confirm("¿Regresar a la vista de evento de cocina y barra?")) return;
+      p = { action: "modeNormal" };
+    }
+    if (!p) return;
+    try {
+      const d = await KitchenStore.eventAction(p, adminCode());
+      if (d && d.event) ui.ev = d.event;
+      ui.ok = true;
+    } catch (err) {
+      ui.ok = false;
+      ui.err = (err && err.message) || "";
+    }
+    render();
+  }
+
+  /* —— Kiosk: full-screen page for residents (covers the whole admin) —— */
+  const KIOSK_KEY = "k22.kiosk";
+  const kiosk = { el: null, typed: "", busy: false, msgTimer: null, taps: [] };
+  const BEER = "🍺";
+
+  function kioskOpen() {
+    if (kiosk.el) return;
+    try {
+      sessionStorage.setItem(KIOSK_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+    const el = document.createElement("div");
+    el.className = "kiosk";
+    el.innerHTML = `
+      <div class="kiosk__picado" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+      <div class="kiosk__lights" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<b style="--i:${i}"></b>`).join("")}</div>
+      <header class="kiosk__head">
+        <img class="kiosk__logo" src="assets/logo-trim.png" alt="The Kitchen at 22" data-kiosk-logo>
+        <p class="kiosk__tag">¡Feliz posada! · Gracias por su preferencia</p>
+      </header>
+      <main class="kiosk__main">
+        <section class="kiosk__count">
+          <div class="kiosk__label">Cervezas de regalo</div>
+          <div class="kiosk__num" data-k="num">0</div>
+          <div class="kiosk__sub" data-k="sub"></div>
+          <div class="kiosk__mugs" data-k="mugs"></div>
+        </section>
+        <section class="kiosk__pad">
+          <div class="kiosk__label">Escribe tu departamento</div>
+          <div class="kiosk__display" data-k="display"><span class="kiosk__ph">Ej. 2504</span></div>
+          <div class="kiosk__keys">
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join("")}
+            <button type="button" data-key="del" class="kiosk__key--alt" aria-label="Borrar">⌫</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="clr" class="kiosk__key--alt">Borrar</button>
+          </div>
+          <button type="button" class="kiosk__go" data-key="go">${BEER} ¡Quiero mi cerveza!</button>
+        </section>
+      </main>
+      <div class="kiosk__msg" data-k="msg" hidden></div>`;
+    document.body.appendChild(el);
+    document.body.classList.add("is-kiosk");
+    kiosk.el = el;
+    kiosk.typed = "";
+    el.addEventListener("click", kioskClick);
+    const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fs) {
+      try {
+        const r = fs.call(document.documentElement);
+        if (r && r.catch) r.catch(() => {});
+      } catch {
+        /* not allowed: stays as a full-window overlay */
+      }
+    }
+    kioskUpdate();
+  }
+
+  function kioskClose() {
+    if (!kiosk.el) return;
+    kiosk.el.remove();
+    kiosk.el = null;
+    document.body.classList.remove("is-kiosk");
+    try {
+      sessionStorage.removeItem(KIOSK_KEY);
+    } catch {
+      /* ignore */
+    }
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (ex && (document.fullscreenElement || document.webkitFullscreenElement)) {
+      try {
+        const r = ex.call(document);
+        if (r && r.catch) r.catch(() => {});
+      } catch {
+        /* ignore */
+      }
+    }
+    render();
+  }
+
+  function kioskUpdate() {
+    if (!kiosk.el || !ui.ev || !ui.ev.give) return;
+    const g = ui.ev.give;
+    const left = giveLeft(ui.ev);
+    const q = (k) => kiosk.el.querySelector(`[data-k="${k}"]`);
+    q("num").textContent = left;
+    q("sub").textContent = left === 0 ? "¡Se acabaron!" : `disponibles de ${g.total}`;
+    q("mugs").innerHTML = Array.from({ length: g.total }, (_, i) => `<span class="${i < left ? "" : "is-gone"}">${BEER}</span>`).join("");
+    kiosk.el.classList.toggle("is-soldout", left === 0);
+    const d = q("display");
+    d.innerHTML = kiosk.typed ? esc(kiosk.typed) : `<span class="kiosk__ph">Ej. 2504</span>`;
+    kiosk.el.querySelector('[data-key="go"]').disabled = kiosk.busy || left === 0 || kiosk.typed.length !== 4;
+  }
+
+  function kioskMsg(html, kind, ms) {
+    const m = kiosk.el && kiosk.el.querySelector('[data-k="msg"]');
+    if (!m) return;
+    m.className = `kiosk__msg kiosk__msg--${kind}`;
+    m.innerHTML = html;
+    m.hidden = false;
+    clearTimeout(kiosk.msgTimer);
+    kiosk.msgTimer = setTimeout(() => {
+      m.hidden = true;
+    }, ms || 3500);
+  }
+
+  async function kioskClick(e) {
+    const m = e.target.closest('[data-k="msg"]');
+    if (m) {
+      m.hidden = true;
+      return;
+    }
+    if (e.target.closest("[data-kiosk-logo]")) {
+      // staff exit: tap the logo 5 times quickly, then enter the admin code
+      const now = Date.now();
+      kiosk.taps = kiosk.taps.filter((t) => now - t < 3000).concat(now);
+      if (kiosk.taps.length >= 5) {
+        kiosk.taps = [];
+        const c = window.prompt("Código de staff para salir de la pantalla:");
+        if (c != null && c.trim() && c.trim() === String(adminCode() || "").trim()) kioskClose();
+      }
+      return;
+    }
+    const k = e.target.closest("[data-key]");
+    if (!k || k.disabled || kiosk.busy) return;
+    const key = k.dataset.key;
+    if (/^\d$/.test(key)) {
+      if (kiosk.typed.length < 4) kiosk.typed += key;
+    } else if (key === "del") kiosk.typed = kiosk.typed.slice(0, -1);
+    else if (key === "clr") kiosk.typed = "";
+    else if (key === "go") return kioskClaim();
+    kioskUpdate();
+  }
+
+  async function kioskClaim() {
+    const apt = kiosk.typed;
+    if (window.TowerMap && TowerMap.parseApt && TowerMap.parseApt(apt) !== apt) {
+      kioskMsg(`Mmm… el <strong>${esc(apt)}</strong> no es un departamento de la torre.<br><small>Revisa el número e inténtalo otra vez.</small>`, "warn");
+      return;
+    }
+    kiosk.busy = true;
+    kioskUpdate();
+    try {
+      const d = await KitchenStore.eventAction({ action: "claim", apt }, adminCode());
+      if (d && d.event) ui.ev = d.event;
+      kiosk.typed = "";
+      kioskMsg(`<div class="kiosk__cheers">${BEER}</div>¡Salud, depto <strong>${esc(apt)}</strong>!<br><small>Pasa a la barra por tu cerveza</small>`, "ok", 4500);
+    } catch (err) {
+      const code = (err && err.message) || "";
+      if (code === "already") kioskMsg(`El depto <strong>${esc(apt)}</strong> ya recibió su cerveza ${BEER}<br><small>¡Gracias por venir!</small>`, "warn");
+      else if (code === "sold_out") kioskMsg(`¡Se acabaron las cervezas de regalo!<br><small>Gracias por su preferencia</small>`, "warn");
+      else if (code === "bad_apt") kioskMsg(`Ese número no es un departamento válido.`, "warn");
+      else kioskMsg(`Sin conexión, inténtalo otra vez en un momento.`, "warn");
+      load();
+    }
+    kiosk.busy = false;
+    kioskUpdate();
+  }
+
   function render() {
     const el = root();
     if (!el) return;
@@ -124,6 +353,12 @@
     </div>`;
     if (!ev) {
       el.innerHTML = switcher + `<p class="ev-empty">${ui.ok ? "Cargando…" : "No se pudo cargar el evento."}</p>`;
+      return;
+    }
+    if (ev.mode === "giveaway" && ev.give) {
+      el.className = "ev-root ev-root--give";
+      el.innerHTML = giveAdminView(ev);
+      kioskUpdate();
       return;
     }
     el.className = `ev-root ev-root--${ui.view}`;
@@ -150,6 +385,15 @@
           /* ignore */
         }
         render();
+        return;
+      }
+      if (e.target.closest("[data-kiosk-open]")) {
+        kioskOpen();
+        return;
+      }
+      const g = e.target.closest("[data-give]");
+      if (g) {
+        giveAction(g.dataset.give, g.dataset.id);
         return;
       }
       const b = e.target.closest("[data-ev]");
@@ -213,7 +457,8 @@
     stop();
     ui.timer = setInterval(() => {
       const panel = document.getElementById("tab-event");
-      if (!panel || panel.hidden || document.hidden) return;
+      if (!kiosk.el && (!panel || panel.hidden)) return;
+      if (document.hidden) return;
       load();
     }, 4000);
   }
@@ -222,5 +467,23 @@
     ui.timer = null;
   }
 
-  window.EventBoard = { load: start, stop, render };
+  function stopUnlessKiosk() {
+    if (!kiosk.el) stop();
+  }
+
+  /* an accidental reload keeps the residents' screen up (never shows the admin underneath) */
+  try {
+    if (sessionStorage.getItem(KIOSK_KEY) === "1" && sessionStorage.getItem("kitchen-admin-code")) {
+      const reopen = () => {
+        kioskOpen();
+        start(sessionStorage.getItem("kitchen-admin-code"));
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reopen);
+      else reopen();
+    }
+  } catch {
+    /* ignore */
+  }
+
+  window.EventBoard = { load: start, stop: stopUnlessKiosk, render };
 })();
