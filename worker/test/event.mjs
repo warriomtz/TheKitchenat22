@@ -98,5 +98,29 @@ await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless
 await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless-bbq" });
 [ks, kj] = await call("GET", "/api/kitchen-inventory");
 ok(kj.inventory.items["salsa-buffalo"].qty === 455 && kj.inventory.items["salsa-bbq"].qty === 455, "cada boneless descuenta 45 g de su salsa");
+
+// —— Cuentas por persona ——
+[s, j] = await call("POST", "/api/event", { action: "reset" });
+ok(j.event.tabsOn === true && j.event.tabs.length === 0 && j.event.beerPrice > 0, "cuentas activas, precio de cerveza " + j.event.beerPrice);
+[s, j] = await call("POST", "/api/event", { action: "tabOpen", name: "Ana" });
+const ana = j.event.tabs.find((t) => t.name === "Ana");
+[s, j] = await call("POST", "/api/event", { action: "tabOpen", name: "Luis" });
+const luis = j.event.tabs.find((t) => t.name === "Luis");
+await call("POST", "/api/event", { action: "use", side: "bar", id: "corona", tabId: ana.id });
+await call("POST", "/api/event", { action: "use", side: "bar", id: "victoria", tabId: ana.id });
+[s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "corona", tabId: luis.id });
+let A = j.event.tabs.find((t) => t.id === ana.id), L = j.event.tabs.find((t) => t.id === luis.id);
+ok(A.lines.length === 2 && L.lines.length === 1 && A.lines[0].price === j.event.beerPrice, "Ana 2 cervezas, Luis 1, a precio de menú");
+[s, j] = await call("POST", "/api/event", { action: "unuse", side: "bar", id: "victoria", tabId: ana.id });
+A = j.event.tabs.find((t) => t.id === ana.id);
+ok(A.lines.length === 1 && A.lines[0].item === "corona", "quitar la última de Ana");
+[s, j] = await call("POST", "/api/event", { action: "unuse", side: "bar", id: "corona" });
+ok(j.event.tabs.find((t) => t.id === luis.id).lines.length === 0, "↺ de la tarjeta quita la Corona más reciente (Luis)");
+[s, j] = await call("POST", "/api/event", { action: "tabPaid", id: ana.id });
+ok(j.event.tabs.find((t) => t.id === ana.id).paid === true, "Ana pagada");
+[s] = await call("POST", "/api/event", { action: "tabDelete", id: ana.id });
+ok(s === 409, "no se borra una cuenta con consumo");
+[s, j] = await call("POST", "/api/event", { action: "tabDelete", id: luis.id });
+ok(!j.event.tabs.some((t) => t.id === luis.id), "se borra una cuenta vacía");
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);

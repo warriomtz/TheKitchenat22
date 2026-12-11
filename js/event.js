@@ -73,6 +73,108 @@
     return `<div class="ev-alert">⚠️ Cerveza nacional: se pasaron por <strong>${over}</strong> ${over === 1 ? "cerveza" : "cervezas"} (${used} de ${ev.beer.prepaid} pre-pagadas) — cobrar al final</div>`;
   }
 
+  /* ===================== Per-person tabs (each guest pays their own beers) ===================== */
+  const money = (n) => "$" + Math.round(n).toLocaleString("es-MX");
+  const tabTotal = (t) => t.lines.reduce((a, l) => a + (Number(l.price) || 0), 0);
+
+  function tabLines(t) {
+    const by = {};
+    t.lines.forEach((l) => (by[l.name] = (by[l.name] || 0) + 1));
+    return Object.entries(by)
+      .map(([n, c]) => `${c} ${esc(n)}`)
+      .join(" · ");
+  }
+
+  function tabsBox(ev) {
+    const tabs = ev.tabs || [];
+    const open = tabs.filter((t) => !t.paid);
+    const paid = tabs.filter((t) => t.paid);
+    const owed = open.reduce((a, t) => a + tabTotal(t), 0);
+    const paidSum = paid.reduce((a, t) => a + tabTotal(t), 0);
+    const row = (t) => `<li class="ev-tab${t.paid ? " is-paid" : ""}">
+        <div class="ev-tab__top"><strong>${esc(t.name)}</strong><span class="ev-tab__amt">${money(tabTotal(t))}</span></div>
+        <div class="ev-tab__detail">${t.lines.length ? `${t.lines.length} ${t.lines.length === 1 ? "cerveza" : "cervezas"} · ${tabLines(t)}` : "Sin consumo"}</div>
+        <div class="ev-tab__btns">${
+          t.paid
+            ? `<button type="button" data-tab-act="unpay" data-id="${esc(t.id)}">Reabrir</button>`
+            : `${t.lines.length ? `<button type="button" data-tab-act="undo" data-id="${esc(t.id)}" data-item="${esc(t.lines[t.lines.length - 1].item)}">↺ Quitar última</button>` : `<button type="button" data-tab-act="delete" data-id="${esc(t.id)}">Borrar</button>`}
+               <button type="button" class="ev-tab__pay" data-tab-act="pay" data-id="${esc(t.id)}"${t.lines.length ? "" : " disabled"}>✓ Pagada</button>`
+        }</div>
+      </li>`;
+    return `<section class="ev-tabs">
+      <div class="ev-tabs__head">
+        <div><h3>Cuentas</h3><small>Cerveza a precio de menú · ${money(ev.beerPrice || 0)}</small></div>
+        <button type="button" class="ev-tabs__new" data-tab-act="new">+ Nueva cuenta</button>
+      </div>
+      <div class="ev-tabs__owed"><span>${money(owed)}</span>por cobrar · ${open.length} ${open.length === 1 ? "cuenta abierta" : "cuentas abiertas"}</div>
+      <ul class="ev-tabs__list">${open.length ? open.map(row).join("") : `<li class="ev-empty">Abre una cuenta por persona con “+ Nueva cuenta”.</li>`}</ul>
+      ${paid.length ? `<details class="ev-tabs__paid"><summary>Cobradas (${paid.length}) · ${money(paidSum)}</summary><ul class="ev-tabs__list">${paid.map(row).join("")}</ul></details>` : ""}
+    </section>`;
+  }
+
+  /* picker: who is this beer for? (lives on <body> so polling re-renders don't close it) */
+  function pickTab(itemId) {
+    const ev = ui.ev;
+    const x = ev.bar.find((b) => b.id === itemId);
+    const open = (ev.tabs || []).filter((t) => !t.paid);
+    const el = document.createElement("div");
+    el.className = "ev-pick";
+    el.innerHTML = `<div class="ev-pick__card">
+      <h3>¿Para quién es la ${esc(x ? x.name : "cerveza")}?</h3>
+      <div class="ev-pick__grid">
+        ${open.map((t) => `<button type="button" data-pick="${esc(t.id)}"><strong>${esc(t.name)}</strong><small>${t.lines.length} · ${money(tabTotal(t))}</small></button>`).join("")}
+        <button type="button" class="ev-pick__new" data-pick="__new">+ Nueva cuenta</button>
+      </div>
+      <button type="button" class="ev-pick__cancel" data-pick="__cancel">Cancelar</button>
+    </div>`;
+    document.body.appendChild(el);
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-pick]");
+      if (!b && e.target !== el) return;
+      const v = b ? b.dataset.pick : "__cancel";
+      if (v === "__cancel") return el.remove();
+      let tabId = v;
+      if (v === "__new") {
+        const name = (window.prompt("Nombre de la persona (o depto):") || "").trim();
+        if (!name) return;
+        const before = new Set((ui.ev.tabs || []).map((t) => t.id));
+        try {
+          const d = await KitchenStore.eventAction({ action: "tabOpen", name }, adminCode());
+          if (d && d.event) ui.ev = d.event;
+        } catch {
+          return;
+        }
+        const nt = (ui.ev.tabs || []).find((t) => !before.has(t.id));
+        if (!nt) return;
+        tabId = nt.id;
+      }
+      el.remove();
+      act({ action: "use", side: "bar", id: itemId, tabId });
+    });
+  }
+
+  async function tabAction(kind, id, item) {
+    let p = null;
+    if (kind === "new") {
+      const name = (window.prompt("Nombre de la persona (o depto):") || "").trim();
+      if (!name) return;
+      p = { action: "tabOpen", name };
+    } else if (kind === "pay") p = { action: "tabPaid", id, paid: true };
+    else if (kind === "unpay") p = { action: "tabPaid", id, paid: false };
+    else if (kind === "delete") p = { action: "tabDelete", id };
+    else if (kind === "undo") return act({ action: "unuse", side: "bar", id: item, tabId: id });
+    if (!p) return;
+    try {
+      const d = await KitchenStore.eventAction(p, adminCode());
+      if (d && d.event) ui.ev = d.event;
+      ui.ok = true;
+    } catch (err) {
+      ui.ok = false;
+      ui.err = (err && err.message) || "";
+    }
+    render();
+  }
+
   function soldBox(ev) {
     const sold = ev.bar.filter((x) => x.charge);
     if (!sold.length) return "";
@@ -139,7 +241,7 @@
       // à la carte: stock per brand counting down + what to charge at the end
       return `<div class="ev-bar-solo">
         <div class="ev-grid ev-grid--bar ev-grid--solo">${ev.bar.map((x) => tile("bar", x)).join("")}</div>
-        ${soldBox(ev)}
+        ${ev.tabsOn ? tabsBox(ev) : soldBox(ev)}
       </div>`;
     }
     return `${beerBanner(ev)}
@@ -457,10 +559,22 @@
         giveAction(g.dataset.give, g.dataset.id);
         return;
       }
+      const ta = e.target.closest("[data-tab-act]");
+      if (ta && !ta.disabled) {
+        tabAction(ta.dataset.tabAct, ta.dataset.id, ta.dataset.item);
+        return;
+      }
       const b = e.target.closest("[data-ev]");
       if (!b || b.disabled) return;
       const action = b.dataset.ev;
-      if (action === "reset" && !window.confirm("¿Reiniciar el evento? Todos los contadores regresan a su cantidad inicial (cocina y barra).")) return;
+      if (action === "use" && b.dataset.side === "bar" && ui.ev && ui.ev.tabsOn) {
+        const bx = ui.ev.bar.find((y) => y.id === b.dataset.id);
+        if (bx && bx.sku) {
+          pickTab(b.dataset.id);
+          return;
+        }
+      }
+      if (action === "reset" && !window.confirm("¿Reiniciar el evento? Todos los contadores regresan a su cantidad inicial y se borran las cuentas de barra.")) return;
       act({ action, id: b.dataset.id, side: b.dataset.side });
     });
   }

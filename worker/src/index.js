@@ -3118,6 +3118,15 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1211boneless", true);
     }
+    // Evento 11 dic: food is paid by the host, but each guest pays their own beers (Mario 2026-12-11) -> per-person tabs.
+    if (!this.kvGet("event1211tabs", false)) {
+      if (this.kvGet("event1211", false)) {
+        e.tabsOn = true;
+        e.tabs = e.tabs || [];
+      }
+      this.kvSet("event", e);
+      this.kvSet("event1211tabs", true);
+    }
     // Heineken 0.0 is registered as "Heineken" in the bar inventory (Mario 2026-12-11).
     if (!this.kvGet("event1211heineken", false)) {
       if (this.kvGet("event1211", false)) {
@@ -3148,7 +3157,21 @@ export class KitchenStore extends DurableObject {
    * (orders to the apartment or dine-in with that apartment, plus visits logged in Torre), so Mario sees
    * whether it is an existing customer or someone new (Mario 2026-12-09). Not stored, computed on read.
    */
+  /** Menu price of a beer (the "Cerveza" item; every brand is ordered through it). */
+  eventBeerPrice() {
+    const menu = this.kvGet("menu", null);
+    for (const cat of Object.values(menu || {})) {
+      for (const sb of Object.values((cat && cat.subcategories) || {})) {
+        for (const it of sb.items || []) if (it.id === "b-cerveza" && Number(it.price) > 0) return Number(it.price);
+      }
+    }
+    return 55;
+  }
   eventOut(e) {
+    if (e && e.tabsOn) {
+      e = JSON.parse(JSON.stringify(e));
+      e.beerPrice = this.eventBeerPrice();
+    }
     if (e && Array.isArray(e.bar) && e.bar.some((x) => x.sku)) {
       const b = this.barRead();
       e = JSON.parse(JSON.stringify(e));
@@ -3204,6 +3227,11 @@ export class KitchenStore extends DurableObject {
           this.kvSet("barInv", b);
         }
         x.used++;
+        if (e.tabsOn) {
+          e.tabs = e.tabs || [];
+          const t = e.tabs.find((tb) => tb.id === str(data.tabId, 20));
+          if (t) t.lines.push({ item: x.id, name: x.name, price: this.eventBeerPrice(), at: nowIso() });
+        }
       } else if (pending(x) > 0) {
         x.used++;
         if (x.menu) {
@@ -3219,6 +3247,18 @@ export class KitchenStore extends DurableObject {
       if (x.used > 0) {
         x.used--;
         if (x.menu && Array.isArray(x.applied) && x.applied.length) this.invRelease({ inv: x.applied.pop() });
+        if (x.sku && e.tabsOn && Array.isArray(e.tabs)) {
+          // take the beer off the tab it was charged to: the given tab, else the most recent charge of that beer
+          const tid = str(data.tabId, 20);
+          let best = null;
+          for (const t of e.tabs) {
+            if (tid && t.id !== tid) continue;
+            t.lines.forEach((l, k) => {
+              if (l.item === x.id && (!best || l.at > best.l.at)) best = { t, k, l };
+            });
+          }
+          if (best) best.t.lines.splice(best.k, 1);
+        }
         if (x.sku) {
           const b = this.barRead();
           const it = b.items[x.sku];
@@ -3239,6 +3279,21 @@ export class KitchenStore extends DurableObject {
       if (!b) return [400, { error: "bad_item" }];
       if (act === "beer") b.count++;
       else if (b.count > 0) b.count--;
+    } else if (act === "tabOpen") {
+      const name = str(data.name, 40).trim();
+      if (!name) return [400, { error: "name_required" }];
+      e.tabs = e.tabs || [];
+      e.tabs.push({ id: crypto.randomUUID().slice(0, 8), name, lines: [], paid: false, openedAt: nowIso() });
+    } else if (act === "tabPaid") {
+      const t = (e.tabs || []).find((tb) => tb.id === id);
+      if (!t) return [400, { error: "bad_tab" }];
+      t.paid = data.paid !== false;
+      t.paidAt = t.paid ? nowIso() : null;
+    } else if (act === "tabDelete") {
+      const t = (e.tabs || []).find((tb) => tb.id === id);
+      if (!t) return [400, { error: "bad_tab" }];
+      if (t.lines.length) return [409, { error: "tab_not_empty" }];
+      e.tabs = e.tabs.filter((tb) => tb !== t);
     } else if (act === "claim") {
       // giveaway kiosk: a resident types their apartment (floors 22–33) and takes one free item
       const g = e.give;
@@ -3271,6 +3326,7 @@ export class KitchenStore extends DurableObject {
         x.extra = 0;
         delete x.applied;
       }
+      if (e.tabsOn) e.tabs = [];
       for (const b of e.beer.brands || []) b.count = 0;
       e.updatedAt = nowIso();
       this.kvSet("event", e);
