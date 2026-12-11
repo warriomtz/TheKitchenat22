@@ -3438,8 +3438,8 @@ export class KitchenStore extends DurableObject {
           const h = this.normalizeHours(this.kvGet("hours", null));
           // Temporary (Mario 2026-12-10): stay closed until 2:15 pm Guadalajara today; nothing is stored, it ends by itself.
           if (Date.now() < Date.parse("2026-12-10T20:15:00Z")) return [200, { ...h, forceClosed: true, forceOpen: false }];
-          // Posada (Mario 2026-12-10): no more orders from 6:20 pm until the end of today (Guadalajara); ends by itself.
-          if (Date.now() >= Date.parse("2026-12-11T00:20:00Z") && Date.now() < Date.parse("2026-12-11T06:00:00Z"))
+          // Posada (Mario 2026-12-10): no more orders from 6:05 pm until the end of today (Guadalajara); ends by itself.
+          if (Date.now() >= Date.parse("2026-12-11T00:05:00Z") && Date.now() < Date.parse("2026-12-11T06:00:00Z"))
             return [200, { ...h, forceClosed: true, forceOpen: false }];
           return [200, h];
         }
