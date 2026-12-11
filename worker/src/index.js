@@ -55,7 +55,7 @@ const BAR_GROUPS = [
       { id: "b-beer-modelo", name: "Modelo", aliases: ["modelo especial", "modelo"] },
       { id: "b-beer-victoria", name: "Victoria", aliases: ["victoria"] },
       { id: "b-beer-amstel", name: "Amstel Ultra", aliases: ["amstel"] },
-      { id: "b-beer-heineken", name: "Heineken", aliases: ["heineken"] },
+      { id: "b-beer-heineken", name: "Heineken 0.0%", aliases: ["heineken 0.0", "heineken 0", "heineken zero", "heineken"] },
       { id: "b-beer-stella", name: "Stella Gold", aliases: ["stella gold", "stella"] },
       { id: "b-cerveza-na", name: "Modelo 0% (sin alcohol)", aliases: [] },
     ],

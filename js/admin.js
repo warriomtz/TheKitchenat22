@@ -101,7 +101,7 @@
       { k: "modelo", stockId: "b-beer-modelo", label: "Modelo" },
       { k: "victoria", stockId: "b-beer-victoria", label: "Victoria" },
       { k: "amstel", stockId: "b-beer-amstel", label: "Amstel" },
-      { k: "heineken", stockId: "b-beer-heineken", label: "Heineken" },
+      { k: "heineken", stockId: "b-beer-heineken", label: "Heineken 0.0%" },
       { k: "stella", stockId: "b-beer-stella", label: "Stella Gold" },
     ];
   }
