@@ -155,6 +155,14 @@ ok(b1["b-beer-corona"].qty === 6 && Math.abs(b0["b-ing-prosecco"].qty - b1["b-in
 [s, j] = await call("POST", "/api/orders", { action: "update", orderId: barOrder, status: "open" }, CODE);
 [s, j] = await call("GET", "/api/bar-inventory", null, CODE);
 ok(barRows(j)["b-beer-corona"].qty === 4, "bar: reopening deducts again");
+// Cerveza sin alcohol: Heineken 0.0% vs Modelo 0.0% (Mario 2026-12-11)
+await call("POST", "/api/bar-inventory", { action: "set", id: "b-beer-heineken", qty: 5 }, CODE);
+await call("POST", "/api/bar-inventory", { action: "set", id: "b-cerveza-na", qty: 5 }, CODE);
+await call("POST", "/api/orders", { orderType: "dinein", items: [
+  { id: "b-cerveza-na", name: "Cerveza sin alcohol", qty: 2, customizations: "Heineken 0.0%" },
+  { id: "b-cerveza-na", name: "Cerveza sin alcohol", qty: 1, customizations: "Modelo 0.0%" } ] });
+[s, j] = await call("GET", "/api/bar-inventory", null, CODE);
+ok(barRows(j)["b-beer-heineken"].qty === 3 && barRows(j)["b-cerveza-na"].qty === 4, "bar: sin alcohol descuenta Heineken 0.0% o Modelo 0.0%");
 [s, j] = await call("POST", "/api/bar-inventory", { action: "set", id: "d-soda-ginger-ale", qty: 0 }, CODE);
 ok(j.autoOut.includes("d-soda-ginger-ale"), "bar: count 0 -> agotado");
 [s, j] = await call("GET", "/api/stock", null);

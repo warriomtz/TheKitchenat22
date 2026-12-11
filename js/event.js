@@ -103,7 +103,7 @@
       </li>`;
     return `<section class="ev-tabs">
       <div class="ev-tabs__head">
-        <div><h3>Cuentas</h3><small>Cerveza a precio de menú · ${money(ev.beerPrice || 0)}</small></div>
+        <div><h3>Cuentas</h3><small>Precio de menú · ${money(ev.beerPrice || 0)} cerveza · ${money(((ev.bar || []).find((b) => b.sku === "b-beer-heineken") || {}).price || 65)} Heineken 0.0%</small></div>
         <button type="button" class="ev-tabs__new" data-tab-act="new">+ Nueva cuenta</button>
       </div>
       <div class="ev-tabs__owed"><span>${money(owed)}</span>por cobrar · ${open.length} ${open.length === 1 ? "cuenta abierta" : "cuentas abiertas"}</div>

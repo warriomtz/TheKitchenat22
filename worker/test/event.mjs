@@ -111,6 +111,9 @@ await call("POST", "/api/event", { action: "use", side: "bar", id: "victoria", t
 [s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "corona", tabId: luis.id });
 let A = j.event.tabs.find((t) => t.id === ana.id), L = j.event.tabs.find((t) => t.id === luis.id);
 ok(A.lines.length === 2 && L.lines.length === 1 && A.lines[0].price === j.event.beerPrice, "Ana 2 cervezas, Luis 1, a precio de menú");
+[s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "heineken-0", tabId: luis.id });
+ok(j.event.tabs.find((t) => t.id === luis.id).lines.slice(-1)[0].price === 65, "Heineken 0.0% a $65 (sin alcohol)");
+await call("POST", "/api/event", { action: "unuse", side: "bar", id: "heineken-0", tabId: luis.id });
 [s, j] = await call("POST", "/api/event", { action: "unuse", side: "bar", id: "victoria", tabId: ana.id });
 A = j.event.tabs.find((t) => t.id === ana.id);
 ok(A.lines.length === 1 && A.lines[0].item === "corona", "quitar la última de Ana");

@@ -264,8 +264,15 @@ const DEFAULT_HOURS = {
       { k: "modelo", stockId: "b-beer-modelo", labelKey: "b-beer-modelo" },
       { k: "victoria", stockId: "b-beer-victoria", labelKey: "b-beer-victoria" },
       { k: "amstel", stockId: "b-beer-amstel", labelKey: "b-beer-amstel" },
-      { k: "heineken", stockId: "b-beer-heineken", labelKey: "b-beer-heineken" },
       { k: "stella", stockId: "b-beer-stella", labelKey: "b-beer-stella" },
+    ];
+  }
+
+  /** "Cerveza sin alcohol" ($65): Heineken 0.0% moved here from the $55 beer (Mario 2026-12-11). */
+  function naBeerDefs() {
+    return [
+      { k: "modelo_0", stockId: "b-cerveza-na", label: "Modelo 0.0%" },
+      { k: "heineken_0", stockId: "b-beer-heineken", label: "Heineken 0.0%" },
     ];
   }
 
@@ -330,6 +337,7 @@ const DEFAULT_HOURS = {
     const flags = (item && item.flags) || [];
     const id = item && item.id;
     if (flags.includes("beer") || id === "b-cerveza") return "beer";
+    if (flags.includes("beerNA") || id === "b-cerveza-na") return "beerNA";
     if (flags.includes("soda") || id === "d-refresco") return "soda";
     if (flags.includes("boing") || id === "d-boing") return "boing";
     if (flags.includes("tacos") || id === "f-tacos") return "tacos";
@@ -341,6 +349,7 @@ const DEFAULT_HOURS = {
 
   function variantOptionDefs(kind) {
     if (kind === "beer") return beerBrandDefs();
+    if (kind === "beerNA") return naBeerDefs();
     if (kind === "soda") return sodaOptionDefs();
     if (kind === "boing") return boingOptionDefs();
     if (kind === "tacos") return tacoOptionDefs();
@@ -354,6 +363,7 @@ const DEFAULT_HOURS = {
     const def = variantOptionDefs(kind).find((o) => o.k === key);
     if (!def) return key;
     if (kind === "beer") return nameFor(def.stockId, def.k);
+    if (def.label) return def.label;
     // UI / product option labels
     return t(def.labelKey);
   }
@@ -363,7 +373,7 @@ const DEFAULT_HOURS = {
   }
 
   function variantStockAdminTitle(kind) {
-    if (kind === "beer") return t("beerStockAdmin");
+    if (kind === "beer" || kind === "beerNA") return t("beerStockAdmin");
     if (kind === "soda") return t("sodaStockAdmin");
     if (kind === "boing") return t("boingStockAdmin");
     if (kind === "tacos") return t("tacosStockAdmin");
@@ -375,6 +385,7 @@ const DEFAULT_HOURS = {
 
   function variantFieldName(kind) {
     if (kind === "beer") return "beerBrand";
+    if (kind === "beerNA") return "naBeer";
     if (kind === "spirits") return "spiritChoice";
     if (kind === "fineSpirits") return "fineSpiritChoice";
     if (kind === "soda") return "soda";
@@ -1166,6 +1177,7 @@ const DEFAULT_HOURS = {
       };
       const hit =
         matchOpt("beer", "b-cerveza") ||
+        matchOpt("beerNA", "b-cerveza-na") ||
         matchOpt("soda", "d-refresco") ||
         matchOpt("boing", "d-boing") ||
         matchOpt("tacos", "f-tacos") ||
@@ -2165,6 +2177,15 @@ const DEFAULT_HOURS = {
       ]);
     }
 
+    if (variantStockKind(item) === "beerNA") {
+      fields += chips(
+        "naBeer",
+        t("beerBrand"),
+        naBeerDefs().map((o) => ({ k: o.k, v: o.label, disabled: isOut(o.stockId) })),
+        { hint: t("beerPickBrand") }
+      );
+    }
+
     if (flags.includes("spirits")) {
       fields += chips(
         "spiritChoice",
@@ -2700,6 +2721,10 @@ const DEFAULT_HOURS = {
         parts.push(t("beerLimonSalShort"));
       }
     }
+    if (variantStockKind(item) === "beerNA") {
+      const v = selected("naBeer");
+      if (v) parts.push(variantOptionLabel("beerNA", v));
+    }
     if (f.includes("spirits")) {
       const v = selected("spiritChoice");
       if (v) parts.push(variantOptionLabel("spirits", v));
@@ -2734,6 +2759,18 @@ const DEFAULT_HOURS = {
       }
       const stockId = beerBrandStockId(brand);
       if (stockId && isOut(stockId)) {
+        toast(t("outOfStock"));
+        return;
+      }
+    }
+    if (variantStockKind(item) === "beerNA") {
+      const v = selected("naBeer");
+      if (!v) {
+        toast(t("beerNeedBrand"));
+        return;
+      }
+      const sid = variantOptionStockId("beerNA", v);
+      if (sid && isOut(sid)) {
         toast(t("outOfStock"));
         return;
       }

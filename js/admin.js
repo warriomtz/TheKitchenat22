@@ -101,7 +101,6 @@
       { k: "modelo", stockId: "b-beer-modelo", label: "Modelo" },
       { k: "victoria", stockId: "b-beer-victoria", label: "Victoria" },
       { k: "amstel", stockId: "b-beer-amstel", label: "Amstel" },
-      { k: "heineken", stockId: "b-beer-heineken", label: "Heineken 0.0%" },
       { k: "stella", stockId: "b-beer-stella", label: "Stella Gold" },
     ];
   }
@@ -156,6 +155,11 @@
     const flags = item.flags || [];
     const id = item.id;
     if (flags.includes("beer") || id === "b-cerveza") return beerBrandDefs();
+    if (flags.includes("beerNA") || id === "b-cerveza-na")
+      return [
+        { k: "modelo_0", stockId: "b-cerveza-na", label: "Modelo 0.0%" },
+        { k: "heineken_0", stockId: "b-beer-heineken", label: "Heineken 0.0%" },
+      ];
     if (flags.includes("soda") || id === "d-refresco") return sodaOptionDefs();
     if (flags.includes("boing") || id === "d-boing") return boingOptionDefs();
     if (flags.includes("tacos") || id === "f-tacos") return tacoOptionDefs();

@@ -1373,6 +1373,8 @@ export class KitchenStore extends DurableObject {
         continue;
       }
       let sku = BAR_BY_ID[lid] ? lid : null;
+      // "Cerveza sin alcohol" comes as Modelo 0.0% or Heineken 0.0% (Mario 2026-12-11)
+      if (lid === "b-cerveza-na" && normTxt(`${line.customizations || ""} ${line.notes || ""}`).includes("heineken")) sku = "b-beer-heineken";
       if (!sku && BAR_PRODUCT_TO_GROUP[lid]) {
         const hay = normTxt(`${line.customizations || ""} ${line.name || ""} ${line.notes || ""}`);
         let bestLen = 0;
@@ -3127,6 +3129,13 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1211tabs", true);
     }
+    // Heineken 0.0% is charged at the non-alcoholic beer price ($65), incl. ones already on a tab (Mario 2026-12-11).
+    if (!this.kvGet("event1211naPrice", false)) {
+      const h = (e.bar || []).find((x) => x.sku === "b-beer-heineken");
+      if (h) for (const t of e.tabs || []) for (const l of t.lines) if (l.item === h.id) l.price = this.eventBeerPrice(h);
+      this.kvSet("event", e);
+      this.kvSet("event1211naPrice", true);
+    }
     // Heineken 0.0 is registered as "Heineken" in the bar inventory (Mario 2026-12-11).
     if (!this.kvGet("event1211heineken", false)) {
       if (this.kvGet("event1211", false)) {
@@ -3153,24 +3162,30 @@ export class KitchenStore extends DurableObject {
     return e;
   }
   /**
+   * Menu price charged to a guest's tab for an event bar item: regular beers use "Cerveza" (b-cerveza, $55),
+   * Heineken 0.0% uses "Cerveza sin alcohol" (b-cerveza-na, $65) (Mario 2026-12-11).
+   */
+  eventBeerPrice(x) {
+    const na = x && (x.sku === "b-beer-heineken" || x.sku === "b-cerveza-na" || x.group === "Sin alcohol");
+    const want = na ? "b-cerveza-na" : "b-cerveza";
+    const menu = this.kvGet("menu", null);
+    for (const cat of Object.values(menu || {})) {
+      for (const sb of Object.values((cat && cat.subcategories) || {})) {
+        for (const it of sb.items || []) if (it.id === want && Number(it.price) > 0) return Number(it.price);
+      }
+    }
+    return na ? 65 : 55;
+  }
+  /**
    * Staff view of the giveaway: each claim gets the apartment's history BEFORE it took the beer
    * (orders to the apartment or dine-in with that apartment, plus visits logged in Torre), so Mario sees
    * whether it is an existing customer or someone new (Mario 2026-12-09). Not stored, computed on read.
    */
-  /** Menu price of a beer (the "Cerveza" item; every brand is ordered through it). */
-  eventBeerPrice() {
-    const menu = this.kvGet("menu", null);
-    for (const cat of Object.values(menu || {})) {
-      for (const sb of Object.values((cat && cat.subcategories) || {})) {
-        for (const it of sb.items || []) if (it.id === "b-cerveza" && Number(it.price) > 0) return Number(it.price);
-      }
-    }
-    return 55;
-  }
   eventOut(e) {
     if (e && e.tabsOn) {
       e = JSON.parse(JSON.stringify(e));
       e.beerPrice = this.eventBeerPrice();
+      for (const x of e.bar || []) if (x.sku) x.price = this.eventBeerPrice(x);
     }
     if (e && Array.isArray(e.bar) && e.bar.some((x) => x.sku)) {
       const b = this.barRead();
@@ -3230,7 +3245,7 @@ export class KitchenStore extends DurableObject {
         if (e.tabsOn) {
           e.tabs = e.tabs || [];
           const t = e.tabs.find((tb) => tb.id === str(data.tabId, 20));
-          if (t) t.lines.push({ item: x.id, name: x.name, price: this.eventBeerPrice(), at: nowIso() });
+          if (t) t.lines.push({ item: x.id, name: x.name, price: this.eventBeerPrice(x), at: nowIso() });
         }
       } else if (pending(x) > 0) {
         x.used++;
