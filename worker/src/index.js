@@ -3088,6 +3088,20 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1211sku", true);
     }
+    // Evento 11 dic: kitchen dishes deduct their real recipe from the kitchen inventory (Mario 2026-12-11).
+    // Burgers with french fries, bagel pizza and club with chips; boneless without a sauce (none was given).
+    if (!this.kvGet("event1211kinv", false)) {
+      const map = {
+        "bagel-pizza": { id: "f-bagel-pizza", opts: { side: "fries" } },
+        boneless: { id: "f-boneless", opts: {} },
+        club: { id: "f-club", opts: { side: "fries" } },
+        "hamburguesa-res": { id: "f-burger", opts: { burger: "beef", side: "french" } },
+        "hamburguesa-pollo": { id: "f-burger", opts: { burger: "chicken", side: "french" } },
+      };
+      if (this.kvGet("event1211", false)) for (const x of e.kitchen) if (map[x.id]) x.menu = map[x.id];
+      this.kvSet("event", e);
+      this.kvSet("event1211kinv", true);
+    }
     // Heineken 0.0 is registered as "Heineken" in the bar inventory (Mario 2026-12-11).
     if (!this.kvGet("event1211heineken", false)) {
       if (this.kvGet("event1211", false)) {
@@ -3174,12 +3188,21 @@ export class KitchenStore extends DurableObject {
           this.kvSet("barInv", b);
         }
         x.used++;
-      } else if (pending(x) > 0) x.used++;
+      } else if (pending(x) > 0) {
+        x.used++;
+        if (x.menu) {
+          // same deduction as a dine-in order of that dish; remembered so "deshacer" can give it back
+          const o = { orderType: "dinein", items: [{ id: x.menu.id, qty: 1, opts: x.menu.opts || {} }] };
+          this.invApply(o);
+          (x.applied = x.applied || []).push(o.inv || {});
+        }
+      }
     } else if (act === "unuse") {
       const x = find();
       if (!x) return [400, { error: "bad_item" }];
       if (x.used > 0) {
         x.used--;
+        if (x.menu && Array.isArray(x.applied) && x.applied.length) this.invRelease({ inv: x.applied.pop() });
         if (x.sku) {
           const b = this.barRead();
           const it = b.items[x.sku];
@@ -3230,6 +3253,7 @@ export class KitchenStore extends DurableObject {
       for (const x of [...e.kitchen, ...e.bar]) {
         x.used = 0;
         x.extra = 0;
+        delete x.applied;
       }
       for (const b of e.beer.brands || []) b.count = 0;
       e.updatedAt = nowIso();

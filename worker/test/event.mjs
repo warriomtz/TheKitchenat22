@@ -73,5 +73,23 @@ const row = bj.bar.groups.flatMap((g) => g.rows).find((r) => r.id === "b-beer-co
 ok(row.qty === 9 && row.sold >= 1, "pestaña Bar también muestra 9 y la venta");
 [s, j] = await call("POST", "/api/event", { action: "unuse", side: "bar", id: "corona" });
 ok(j.event.bar.find((x) => x.id === "corona").stock === 10, "deshacer regresa la Corona al inventario");
+
+// —— Cocina ligada al inventario real ——
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "bagel", qty: 10 });
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "chips", qty: 500 });
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "pan-hamburguesa", qty: 5 });
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "papas-francesa", qty: 1000 });
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "pollo-empanizado", qty: 4 });
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "carne-hamburguesa", qty: 4 });
+await call("POST", "/api/event", { action: "reset" });
+await call("POST", "/api/event", { action: "use", side: "kitchen", id: "bagel-pizza" });
+await call("POST", "/api/event", { action: "use", side: "kitchen", id: "hamburguesa-pollo" });
+let [ks, kj] = await call("GET", "/api/kitchen-inventory");
+let ki = kj.inventory.items;
+ok(ki.bagel.qty === 9 && ki.chips.qty === 455, "bagel pizza descuenta 1 bagel y 45 g de chips");
+ok(ki["pan-hamburguesa"].qty === 4 && ki["pollo-empanizado"].qty === 3 && ki["carne-hamburguesa"].qty === 4 && ki["papas-francesa"].qty === 880, "hamburguesa de pollo: pan, pollo y 120 g de papas a la francesa");
+await call("POST", "/api/event", { action: "unuse", side: "kitchen", id: "bagel-pizza" });
+[ks, kj] = await call("GET", "/api/kitchen-inventory");
+ok(kj.inventory.items.bagel.qty === 10 && kj.inventory.items.chips.qty === 500, "deshacer regresa bagel y chips");
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);
