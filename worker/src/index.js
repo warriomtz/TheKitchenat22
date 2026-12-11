@@ -3102,6 +3102,22 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1211kinv", true);
     }
+    // Evento 11 dic: the 6 boneless are 3 buffalo + 3 BBQ (Mario 2026-12-11) -> two tiles, each deducting its sauce.
+    if (!this.kvGet("event1211boneless", false)) {
+      const i = this.kvGet("event1211", false) ? e.kitchen.findIndex((x) => x.id === "boneless") : -1;
+      if (i >= 0) {
+        const old = e.kitchen[i];
+        const used = old.used || 0;
+        const mk = (id, name, flavor, u) => ({ id, name, total: 3, used: u, extra: 0, extraOk: true, menu: { id: "f-boneless", opts: { flavor } } });
+        const buf = mk("boneless-buffalo", "Boneless buffalo", "buffalo", Math.min(3, used));
+        const bbq = mk("boneless-bbq", "Boneless BBQ", "bbq", Math.max(0, used - 3));
+        if (old.extra) buf.extra = old.extra;
+        if (Array.isArray(old.applied) && old.applied.length) buf.applied = old.applied;
+        e.kitchen.splice(i, 1, buf, bbq);
+      }
+      this.kvSet("event", e);
+      this.kvSet("event1211boneless", true);
+    }
     // Heineken 0.0 is registered as "Heineken" in the bar inventory (Mario 2026-12-11).
     if (!this.kvGet("event1211heineken", false)) {
       if (this.kvGet("event1211", false)) {

@@ -8,17 +8,17 @@ async function call(method, path, body) {
   return [r.status, await r.json().catch(() => ({}))];
 }
 let [s, j] = await call("POST", "/api/event", { action: "reset" });
-ok(s === 200 && j.event.kitchen.length === 5 && j.event.bar.length === 5 && j.event.bar.every((x) => x.charge) && j.event.beer.brands.length === 0, "evento 11 dic: 5 platillos, 5 cervezas a la carta");
+ok(s === 200 && j.event.kitchen.length === 6 && j.event.bar.length === 5 && j.event.bar.every((x) => x.charge) && j.event.beer.brands.length === 0, "evento 11 dic: 5 platillos, 5 cervezas a la carta");
 ok(j.event.bar.find((x) => x.id === "corona").total === 32 && j.event.kitchen.find((x) => x.id === "bagel-pizza").total === 8, "Corona 32, Bagel pizza 8");
 [s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "corona" });
 [s, j] = await call("POST", "/api/event", { action: "reset" });
 ok(j.event.bar.find((x) => x.id === "corona").used === 0 && j.event.bar.length === 5, "reiniciar deja los mismos productos en cero");
 [s] = await fetch(BASE + "/api/event").then((r) => [r.status]);
 ok(s === 401 || s === 403, "requiere código de admin");
-for (let i = 0; i < 7; i++) [s, j] = await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless" });
-ok(j.event.kitchen.find((x) => x.id === "boneless").used === 6, "boneless no baja de 0 (6 de 6)");
-[s, j] = await call("POST", "/api/event", { action: "extra", id: "boneless" });
-ok(j.event.kitchen.find((x) => x.id === "boneless").extra === 1, "extra de boneless");
+for (let i = 0; i < 4; i++) [s, j] = await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless-bbq" });
+ok(j.event.kitchen.find((x) => x.id === "boneless-bbq").used === 3, "boneless BBQ no baja de 0 (3 de 3)");
+[s, j] = await call("POST", "/api/event", { action: "extra", id: "boneless-buffalo" });
+ok(j.event.kitchen.find((x) => x.id === "boneless-buffalo").extra === 1, "extra de boneless buffalo");
 [s, j] = await call("POST", "/api/event", { action: "extra", id: "club" });
 ok(s === 200 && j.event.kitchen.every((x) => x.extraOk) && j.event.kitchen.find((x) => x.id === "club").extra === 1, "extras en todos los platillos del evento");
 for (let i = 0; i < 3; i++) [s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "victoria" });
@@ -91,5 +91,12 @@ ok(ki["pan-hamburguesa"].qty === 4 && ki["pollo-empanizado"].qty === 3 && ki["ca
 await call("POST", "/api/event", { action: "unuse", side: "kitchen", id: "bagel-pizza" });
 [ks, kj] = await call("GET", "/api/kitchen-inventory");
 ok(kj.inventory.items.bagel.qty === 10 && kj.inventory.items.chips.qty === 500, "deshacer regresa bagel y chips");
+
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "salsa-buffalo", qty: 500 });
+await call("POST", "/api/kitchen-inventory", { action: "set", id: "salsa-bbq", qty: 500 });
+await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless-buffalo" });
+await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless-bbq" });
+[ks, kj] = await call("GET", "/api/kitchen-inventory");
+ok(kj.inventory.items["salsa-buffalo"].qty === 455 && kj.inventory.items["salsa-bbq"].qty === 455, "cada boneless descuenta 45 g de su salsa");
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);
