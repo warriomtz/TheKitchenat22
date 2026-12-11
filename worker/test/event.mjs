@@ -63,6 +63,7 @@ await call("POST", "/api/bar-inventory", { action: "set", id: "b-beer-corona", q
 [s, j] = await call("GET", "/api/event");
 let cor = j.event.bar.find((x) => x.id === "corona");
 ok(cor.sku === "b-beer-corona" && cor.stock === 10, "Corona muestra el inventario real (10)");
+ok(j.event.bar.find((x) => x.id === "heineken-0").sku === "b-beer-heineken", "Heineken 0.0 ligada a Heineken del Bar");
 const usedBefore = cor.used;
 [s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "corona" });
 cor = j.event.bar.find((x) => x.id === "corona");

@@ -3088,6 +3088,15 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1211sku", true);
     }
+    // Heineken 0.0 is registered as "Heineken" in the bar inventory (Mario 2026-12-11).
+    if (!this.kvGet("event1211heineken", false)) {
+      if (this.kvGet("event1211", false)) {
+        const h = e.bar.find((x) => x.id === "heineken-0");
+        if (h) h.sku = "b-beer-heineken";
+      }
+      this.kvSet("event", e);
+      this.kvSet("event1211heineken", true);
+    }
     // Evento 11 dic: extras allowed on every kitchen item, not only boneless (Mario 2026-12-11).
     if (!this.kvGet("event1211extras", false)) {
       if (this.kvGet("event1211", false)) for (const x of e.kitchen) x.extraOk = true;
