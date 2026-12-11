@@ -19,8 +19,8 @@ for (let i = 0; i < 7; i++) [s, j] = await call("POST", "/api/event", { action: 
 ok(j.event.kitchen.find((x) => x.id === "boneless").used === 6, "boneless no baja de 0 (6 de 6)");
 [s, j] = await call("POST", "/api/event", { action: "extra", id: "boneless" });
 ok(j.event.kitchen.find((x) => x.id === "boneless").extra === 1, "extra de boneless");
-[s] = await call("POST", "/api/event", { action: "extra", id: "club" });
-ok(s === 400, "club no admite extra");
+[s, j] = await call("POST", "/api/event", { action: "extra", id: "club" });
+ok(s === 200 && j.event.kitchen.every((x) => x.extraOk) && j.event.kitchen.find((x) => x.id === "club").extra === 1, "extras en todos los platillos del evento");
 for (let i = 0; i < 3; i++) [s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "victoria" });
 ok(j.event.bar.find((x) => x.id === "victoria").used === 3 && j.event.bar.reduce((a, x) => a + x.used, 0) === 3, "3 Victorias vendidas = 3 por cobrar");
 [s, j] = await call("POST", "/api/event", { action: "unuse", side: "bar", id: "victoria" });

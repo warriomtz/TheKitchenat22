@@ -3060,11 +3060,11 @@ export class KitchenStore extends DurableObject {
         v: 1,
         name: "Evento",
         kitchen: [
-          it("bagel-pizza", "Bagel pizza", 8),
+          it("bagel-pizza", "Bagel pizza", 8, { extraOk: true }),
           it("boneless", "Boneless", 6, { extraOk: true }),
-          it("club", "Club sandwich", 4),
-          it("hamburguesa-res", "Hamburguesa de res", 2),
-          it("hamburguesa-pollo", "Hamburguesa de pollo", 1),
+          it("club", "Club sandwich", 4, { extraOk: true }),
+          it("hamburguesa-res", "Hamburguesa de res", 2, { extraOk: true }),
+          it("hamburguesa-pollo", "Hamburguesa de pollo", 1, { extraOk: true }),
         ],
         bar: [
           it("corona", "Corona", 32, { charge: true }),
@@ -3080,6 +3080,12 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1211", true);
       this.kvSet("posada1210", true);
+    }
+    // Evento 11 dic: extras allowed on every kitchen item, not only boneless (Mario 2026-12-11).
+    if (!this.kvGet("event1211extras", false)) {
+      if (this.kvGet("event1211", false)) for (const x of e.kitchen) x.extraOk = true;
+      this.kvSet("event", e);
+      this.kvSet("event1211extras", true);
     }
     // Posada del edificio (Mario 2026-12-10): 24 free beers for residents, one per apartment, typed on a touch kiosk.
     if (!this.kvGet("posada1210", false)) {
