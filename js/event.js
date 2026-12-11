@@ -32,10 +32,12 @@
     const done = p <= 0;
     const low = !done && p <= Math.max(1, Math.ceil(all * 0.2));
     const extra = x.extra ? `<span class="ev-tile__extra">+${x.extra} extra</span>` : "";
-    return `<div class="ev-tile${done ? " is-done" : low ? " is-low" : ""}">
+    return `<div class="ev-tile${done ? " is-done" : low ? " is-low" : ""}${x.charge ? " is-stock" : ""}">
       <div class="ev-tile__name">${esc(x.name)}${extra}</div>
       <div class="ev-tile__num">${done ? "✓" : p}</div>
-      <div class="ev-tile__of">${done ? `Listo · ${all} de ${all}` : `pendientes de ${all}`}</div>
+      <div class="ev-tile__of">${
+        x.charge ? (done ? `Agotada · se vendieron ${all}` : `quedan de ${all}`) : done ? `Listo · ${all} de ${all}` : `pendientes de ${all}`
+      }</div>
       <button type="button" class="ev-tile__minus" data-ev="use" data-side="${side}" data-id="${esc(x.id)}"${done ? " disabled" : ""} aria-label="Sacar 1 ${esc(x.name)}">−</button>
       <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="${side}" data-id="${esc(x.id)}"${x.used ? "" : " disabled"} aria-label="Deshacer 1 ${esc(x.name)}" title="Deshacer">↺</button>
       ${x.group ? `<span class="ev-tile__tag">${esc(x.group)}</span>` : ""}
@@ -48,15 +50,28 @@
   }
 
   function beerBanner(ev) {
+    if (!ev.beer.brands.length) return "";
     const used = beerUsed(ev);
     const over = used - ev.beer.prepaid;
     if (over <= 0) return "";
     return `<div class="ev-alert">⚠️ Cerveza nacional: se pasaron por <strong>${over}</strong> ${over === 1 ? "cerveza" : "cervezas"} (${used} de ${ev.beer.prepaid} pre-pagadas) — cobrar al final</div>`;
   }
 
+  function soldBox(ev) {
+    const sold = ev.bar.filter((x) => x.charge);
+    if (!sold.length) return "";
+    const n = sold.reduce((a, x) => a + x.used, 0);
+    const parts = sold.filter((x) => x.used).map((x) => `<span><b>${x.used}</b> ${esc(x.name)}</span>`);
+    return `<section class="ev-sold">
+      <div class="ev-sold__head">🧾 Por cobrar al final</div>
+      <div class="ev-sold__num">${n}<small>${n === 1 ? "cerveza" : "cervezas"}</small></div>
+      <div class="ev-sold__list">${parts.length ? parts.join("") : `<span class="ev-sold__none">Aún no sale ninguna</span>`}</div>
+    </section>`;
+  }
+
   function chargeSummary(ev) {
     const x = extrasLine(ev);
-    const over = beerUsed(ev) - ev.beer.prepaid;
+    const over = ev.beer.brands.length ? beerUsed(ev) - ev.beer.prepaid : 0;
     const parts = [];
     if (x) parts.push(`Extras de cocina: ${x}`);
     if (over > 0) parts.push(`Cerveza nacional: ${over} de más`);
@@ -104,6 +119,13 @@
         )
         .join("")}</div>
     </section>`;
+    if (!ev.beer.brands.length) {
+      // à la carte: stock per brand counting down + what to charge at the end
+      return `<div class="ev-bar-solo">
+        <div class="ev-grid ev-grid--bar ev-grid--solo">${ev.bar.map((x) => tile("bar", x)).join("")}</div>
+        ${soldBox(ev)}
+      </div>`;
+    }
     return `${beerBanner(ev)}
       <div class="ev-bar-layout">
         <div class="ev-grid ev-grid--bar">${ev.bar.map((x) => tile("bar", x)).join("")}</div>
@@ -422,7 +444,7 @@
       const b = e.target.closest("[data-ev]");
       if (!b || b.disabled) return;
       const action = b.dataset.ev;
-      if (action === "reset" && !window.confirm("¿Reiniciar el evento? Todos los contadores regresan a su cantidad inicial (cocina, barra y cerveza nacional).")) return;
+      if (action === "reset" && !window.confirm("¿Reiniciar el evento? Todos los contadores regresan a su cantidad inicial (cocina y barra).")) return;
       act({ action, id: b.dataset.id, side: b.dataset.side });
     });
   }

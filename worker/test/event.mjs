@@ -8,29 +8,23 @@ async function call(method, path, body) {
   return [r.status, await r.json().catch(() => ({}))];
 }
 let [s, j] = await call("POST", "/api/event", { action: "reset" });
-ok(s === 200 && j.event.kitchen.length === 6 && j.event.bar.length === 8 && j.event.beer.prepaid === 40, "reset: 6 cocina, 8 barra, 40 cervezas");
+ok(s === 200 && j.event.kitchen.length === 5 && j.event.bar.length === 5 && j.event.bar.every((x) => x.charge) && j.event.beer.brands.length === 0, "evento 11 dic: 5 platillos, 5 cervezas a la carta");
+ok(j.event.bar.find((x) => x.id === "corona").total === 32 && j.event.kitchen.find((x) => x.id === "bagel-pizza").total === 8, "Corona 32, Bagel pizza 8");
+[s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "corona" });
+[s, j] = await call("POST", "/api/event", { action: "reset" });
+ok(j.event.bar.find((x) => x.id === "corona").used === 0 && j.event.bar.length === 5, "reiniciar deja los mismos productos en cero");
 [s] = await fetch(BASE + "/api/event").then((r) => [r.status]);
 ok(s === 401 || s === 403, "requiere código de admin");
-for (let i = 0; i < 7; i++) [s, j] = await call("POST", "/api/event", { action: "use", side: "kitchen", id: "guacamole" });
-let g = j.event.kitchen.find((x) => x.id === "guacamole");
-ok(g.used === 6, "guacamole no baja de 0 (6 de 6)");
-[s, j] = await call("POST", "/api/event", { action: "extra", id: "guacamole" });
-g = j.event.kitchen.find((x) => x.id === "guacamole");
-ok(g.extra === 1 && g.total + g.extra - g.used === 1, "extra de guacamole suma 1 pendiente");
-[s] = await call("POST", "/api/event", { action: "extra", id: "hamburguesa" });
-ok(s === 400, "hamburguesa no admite extra");
-[s, j] = await call("POST", "/api/event", { action: "unuse", side: "kitchen", id: "guacamole" });
-ok(j.event.kitchen.find((x) => x.id === "guacamole").used === 5, "deshacer regresa 1");
-[s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "tempus" });
-ok(j.event.bar.find((x) => x.id === "tempus").used === 1, "barra: tempus -1");
-for (let i = 0; i < 43; i++) [s, j] = await call("POST", "/api/event", { action: "beer", id: ["corona", "pacifico", "modelo"][i % 3] });
-const tot = j.event.beer.brands.reduce((n, b) => n + b.count, 0);
-ok(tot === 43 && tot - j.event.beer.prepaid === 3, "cerveza nacional suma sin límite: 43 = 3 de más");
-[s, j] = await call("POST", "/api/event", { action: "unbeer", id: "corona" });
-ok(j.event.beer.brands.find((b) => b.id === "corona").count === 14, "deshacer cerveza");
-[s, j] = await call("GET", "/api/event");
-ok(j.event.beer.brands.reduce((n, b) => n + b.count, 0) === 42, "estado persiste");
-
+for (let i = 0; i < 7; i++) [s, j] = await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless" });
+ok(j.event.kitchen.find((x) => x.id === "boneless").used === 6, "boneless no baja de 0 (6 de 6)");
+[s, j] = await call("POST", "/api/event", { action: "extra", id: "boneless" });
+ok(j.event.kitchen.find((x) => x.id === "boneless").extra === 1, "extra de boneless");
+[s] = await call("POST", "/api/event", { action: "extra", id: "club" });
+ok(s === 400, "club no admite extra");
+for (let i = 0; i < 3; i++) [s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "victoria" });
+ok(j.event.bar.find((x) => x.id === "victoria").used === 3 && j.event.bar.reduce((a, x) => a + x.used, 0) === 3, "3 Victorias vendidas = 3 por cobrar");
+[s, j] = await call("POST", "/api/event", { action: "unuse", side: "bar", id: "victoria" });
+ok(j.event.bar.find((x) => x.id === "victoria").used === 2, "deshacer en barra");
 // —— Posada giveaway ——
 [s, j] = await call("POST", "/api/event", { action: "giveSetup", total: 3, onePerApt: true, resetClaims: true });
 ok(s === 200 && j.event.mode === "giveaway" && j.event.give.total === 3 && j.event.give.claims.length === 0, "posada: 3 cervezas, una por depto");

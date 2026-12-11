@@ -2147,3 +2147,21 @@ body.is-kiosk { overflow: hidden; }
 .ev-give__list li.is-new { border-left-color: #e8a33d; background: rgba(232, 163, 61, 0.09); }
 .ev-give__list li.is-client { border-left-color: #2f7d4f; }
 .ev-give__tag { font-size: 0.9rem; padding: 4px 11px; }
+
+/* Barra à la carte (evento 11 dic): stock per brand counting down + total to charge, iPad landscape */
+.ev-bar-solo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 0.34fr); gap: 14px; align-items: stretch; }
+@media (max-width: 1000px) { .ev-bar-solo { grid-template-columns: 1fr; } }
+.ev-grid--solo { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ev-root--bar .ev-tile.is-stock .ev-tile__num { font-size: 4.4rem; }
+.ev-root--bar .ev-tile.is-stock .ev-tile__minus { min-height: 64px; }
+.ev-sold {
+  background: linear-gradient(180deg, #1f1a0c, #151108); border: 2px solid #e8a33d; border-radius: 18px;
+  padding: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+}
+.ev-sold__head { font: 400 1.5rem var(--font-display); letter-spacing: 0.06em; color: #f6c76a; }
+.ev-sold__num { font: 400 6.5rem/0.95 var(--font-display); color: #fff; }
+.ev-sold__num small { display: block; font: 600 1rem var(--font-body); color: #f6c76a; margin-top: 4px; }
+.ev-sold__list { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-top: 6px; }
+.ev-sold__list span { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); font-size: 1.05rem; }
+.ev-sold__list b { order: 2; font-size: 1.2rem; }
+.ev-sold__none { justify-content: center !important; color: var(--text-muted); }

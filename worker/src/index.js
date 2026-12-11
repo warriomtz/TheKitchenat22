@@ -3051,6 +3051,36 @@ export class KitchenStore extends DurableObject {
   eventRead() {
     let e = this.kvGet("event", null);
     if (!e || e.v !== 1 || !Array.isArray(e.kitchen) || !Array.isArray(e.bar) || !e.beer) e = this.eventDefault();
+    // Evento 11 dic (Mario 2026-12-11): kitchen hands out pre-paid dishes; bar sells national beer à la carte from stock
+    // (count down per brand) and charges the total sold at the end. No pre-paid beer pool.
+    if (!this.kvGet("event1211", false)) {
+      const it = (id, name, total, more) => ({ id, name, total, used: 0, extra: 0, ...(more || {}) });
+      e = {
+        ...e,
+        v: 1,
+        name: "Evento",
+        kitchen: [
+          it("bagel-pizza", "Bagel pizza", 8),
+          it("boneless", "Boneless", 6, { extraOk: true }),
+          it("club", "Club sandwich", 4),
+          it("hamburguesa-res", "Hamburguesa de res", 2),
+          it("hamburguesa-pollo", "Hamburguesa de pollo", 1),
+        ],
+        bar: [
+          it("corona", "Corona", 32, { charge: true }),
+          it("pacifico", "Pacífico", 28, { charge: true }),
+          it("modelo", "Modelo", 28, { charge: true }),
+          it("victoria", "Victoria", 20, { charge: true }),
+          it("heineken-0", "Heineken 0.0%", 9, { charge: true }),
+        ],
+        beer: { prepaid: 0, brands: [] },
+        updatedAt: nowIso(),
+      };
+      delete e.mode;
+      this.kvSet("event", e);
+      this.kvSet("event1211", true);
+      this.kvSet("posada1210", true);
+    }
     // Posada del edificio (Mario 2026-12-10): 24 free beers for residents, one per apartment, typed on a touch kiosk.
     if (!this.kvGet("posada1210", false)) {
       e.mode = "giveaway";
@@ -3148,9 +3178,15 @@ export class KitchenStore extends DurableObject {
     } else if (act === "modeNormal") {
       delete e.mode;
     } else if (act === "reset") {
-      const fresh = this.eventDefault();
-      this.kvSet("event", fresh);
-      return [200, { ok: true, event: this.eventOut(fresh) }];
+      // counters back to zero, same items as the current event
+      for (const x of [...e.kitchen, ...e.bar]) {
+        x.used = 0;
+        x.extra = 0;
+      }
+      for (const b of e.beer.brands || []) b.count = 0;
+      e.updatedAt = nowIso();
+      this.kvSet("event", e);
+      return [200, { ok: true, event: this.eventOut(e) }];
     } else return [400, { error: "bad_action" }];
     e.updatedAt = nowIso();
     this.kvSet("event", e);
