@@ -27,6 +27,7 @@
   const beerUsed = (ev) => ev.beer.brands.reduce((n, b) => n + b.count, 0);
 
   function tile(side, x) {
+    if (x.sku) return stockTile(x);
     const p = pending(x);
     const all = x.total + (x.extra || 0);
     const done = p <= 0;
@@ -41,6 +42,21 @@
       <button type="button" class="ev-tile__minus" data-ev="use" data-side="${side}" data-id="${esc(x.id)}"${done ? " disabled" : ""} aria-label="Sacar 1 ${esc(x.name)}">−</button>
       <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="${side}" data-id="${esc(x.id)}"${x.used ? "" : " disabled"} aria-label="Deshacer 1 ${esc(x.name)}" title="Deshacer">↺</button>
       ${x.group ? `<span class="ev-tile__tag">${esc(x.group)}</span>` : ""}
+    </div>`;
+  }
+
+  /* bar item tied to the real bar inventory: shows what is left in stock right now */
+  function stockTile(x) {
+    const tracked = x.stock != null;
+    const q = tracked ? Math.max(0, Math.floor(x.stock)) : null;
+    const empty = tracked && q <= 0;
+    const low = tracked && !empty && q <= 5;
+    return `<div class="ev-tile is-stock${empty ? " is-empty" : low ? " is-low" : ""}">
+      <div class="ev-tile__name">${esc(x.name)}</div>
+      <div class="ev-tile__num">${tracked ? q : "—"}</div>
+      <div class="ev-tile__of">${tracked ? (empty ? "Sin inventario" : "en inventario") : "sin conteo en Bar"}${x.used ? ` · vendidas ${x.used}` : ""}</div>
+      <button type="button" class="ev-tile__minus" data-ev="use" data-side="bar" data-id="${esc(x.id)}" aria-label="Vender 1 ${esc(x.name)}">−</button>
+      <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="bar" data-id="${esc(x.id)}"${x.used ? "" : " disabled"} aria-label="Deshacer 1 ${esc(x.name)}" title="Deshacer">↺</button>
     </div>`;
   }
 
@@ -456,7 +472,13 @@
     const list = p.side === "bar" ? ev.bar : ev.kitchen;
     const x = list.find((y) => y.id === p.id);
     const b = ev.beer.brands.find((y) => y.id === p.id);
-    if (p.action === "use" && x && pending(x) > 0) x.used++;
+    if (p.action === "use" && x && x.sku) {
+      x.used++;
+      if (x.stock != null) x.stock = Math.max(0, x.stock - 1);
+    } else if (p.action === "unuse" && x && x.sku && x.used > 0) {
+      x.used--;
+      if (x.stock != null) x.stock += 1;
+    } else if (p.action === "use" && x && pending(x) > 0) x.used++;
     else if (p.action === "unuse" && x && x.used > 0) x.used--;
     else if (p.action === "extra" && x) x.extra = (x.extra || 0) + 1;
     else if (p.action === "unextra" && x && x.extra > 0 && pending(x) > 0) x.extra--;

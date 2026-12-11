@@ -2165,3 +2165,5 @@ body.is-kiosk { overflow: hidden; }
 .ev-sold__list span { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); font-size: 1.05rem; }
 .ev-sold__list b { order: 2; font-size: 1.2rem; }
 .ev-sold__none { justify-content: center !important; color: var(--text-muted); }
+.ev-tile.is-stock.is-empty { border-color: #7a2a2a; }
+.ev-tile.is-stock.is-empty .ev-tile__num { color: #ff7a7a; }

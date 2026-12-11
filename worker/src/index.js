@@ -3081,6 +3081,13 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event1211", true);
       this.kvSet("posada1210", true);
     }
+    // Evento 11 dic: bar beers count down from the REAL bar inventory (Mario 2026-12-11), not a fixed number.
+    if (!this.kvGet("event1211sku", false)) {
+      const map = { corona: "b-beer-corona", pacifico: "b-beer-pacifico", modelo: "b-beer-modelo", victoria: "b-beer-victoria" };
+      if (this.kvGet("event1211", false)) for (const x of e.bar) if (map[x.id]) x.sku = map[x.id];
+      this.kvSet("event", e);
+      this.kvSet("event1211sku", true);
+    }
     // Evento 11 dic: extras allowed on every kitchen item, not only boneless (Mario 2026-12-11).
     if (!this.kvGet("event1211extras", false)) {
       if (this.kvGet("event1211", false)) for (const x of e.kitchen) x.extraOk = true;
@@ -3103,6 +3110,11 @@ export class KitchenStore extends DurableObject {
    * whether it is an existing customer or someone new (Mario 2026-12-09). Not stored, computed on read.
    */
   eventOut(e) {
+    if (e && Array.isArray(e.bar) && e.bar.some((x) => x.sku)) {
+      const b = this.barRead();
+      e = JSON.parse(JSON.stringify(e));
+      for (const x of e.bar) if (x.sku && b.items[x.sku]) x.stock = b.items[x.sku].qty;
+    }
     if (!e || e.mode !== "giveaway" || !e.give || !e.give.claims.length) return e;
     const out = JSON.parse(JSON.stringify(e));
     const tower = this.towerRead();
@@ -3143,11 +3155,32 @@ export class KitchenStore extends DurableObject {
     if (act === "use") {
       const x = find();
       if (!x) return [400, { error: "bad_item" }];
-      if (pending(x) > 0) x.used++;
+      if (x.sku) {
+        // sold from the real bar inventory: deduct 1 and count it as a sale
+        const b = this.barRead();
+        const it = b.items[x.sku];
+        if (it) {
+          if (it.qty != null) it.qty = Math.max(0, r2(it.qty - 1));
+          it.sold = r2((it.sold || 0) + 1);
+          this.kvSet("barInv", b);
+        }
+        x.used++;
+      } else if (pending(x) > 0) x.used++;
     } else if (act === "unuse") {
       const x = find();
       if (!x) return [400, { error: "bad_item" }];
-      if (x.used > 0) x.used--;
+      if (x.used > 0) {
+        x.used--;
+        if (x.sku) {
+          const b = this.barRead();
+          const it = b.items[x.sku];
+          if (it) {
+            if (it.qty != null) it.qty = r2(it.qty + 1);
+            it.sold = Math.max(0, r2((it.sold || 0) - 1));
+            this.kvSet("barInv", b);
+          }
+        }
+      }
     } else if (act === "extra" || act === "unextra") {
       const x = e.kitchen.find((k) => k.id === id);
       if (!x || !x.extraOk) return [400, { error: "bad_item" }];

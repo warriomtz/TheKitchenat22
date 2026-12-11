@@ -57,5 +57,20 @@ ok(c2.hist && !c2.hist.known, "2812 sale como nuevo");
 ok(j.event.give.summary.known === 1 && j.event.give.summary.fresh === 1, "resumen 1 cliente / 1 nuevo");
 [s, j] = await call("GET", "/api/event");
 ok(j.event.give.claims.find((c) => c.apt === "2611").hist.known, "GET también trae el historial");
+
+// —— Barra ligada al inventario real ——
+await call("POST", "/api/bar-inventory", { action: "set", id: "b-beer-corona", qty: 10 });
+[s, j] = await call("GET", "/api/event");
+let cor = j.event.bar.find((x) => x.id === "corona");
+ok(cor.sku === "b-beer-corona" && cor.stock === 10, "Corona muestra el inventario real (10)");
+const usedBefore = cor.used;
+[s, j] = await call("POST", "/api/event", { action: "use", side: "bar", id: "corona" });
+cor = j.event.bar.find((x) => x.id === "corona");
+ok(cor.stock === 9 && cor.used === usedBefore + 1, "vender 1 Corona baja el inventario real a 9");
+let [s2, bj] = await call("GET", "/api/bar-inventory");
+const row = bj.bar.groups.flatMap((g) => g.rows).find((r) => r.id === "b-beer-corona");
+ok(row.qty === 9 && row.sold >= 1, "pestaña Bar también muestra 9 y la venta");
+[s, j] = await call("POST", "/api/event", { action: "unuse", side: "bar", id: "corona" });
+ok(j.event.bar.find((x) => x.id === "corona").stock === 10, "deshacer regresa la Corona al inventario");
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);
