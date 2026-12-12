@@ -14,6 +14,8 @@
   const ntfyCfg = cfg.ntfy || {};
   const API_BASE = (cfg.apiBase || "").replace(/\/$/, "");
 
+  const ordersCache = { rev: "", orders: null }; // last /api/orders answer (see getOrders)
+
   let mode = "none"; // "local" | "jsonbin" | "none"
   let cloudCache = null;
   let cloudEtag = null;
@@ -976,13 +978,19 @@
 
     async getOrders(adminCode) {
       if (mode === "local") {
+        // Send the last revision: if nothing changed the Worker answers "unchanged" and reads 1 row instead of every order.
+        const since = ordersCache.rev ? "?since=" + encodeURIComponent(ordersCache.rev) : "";
         const res = await fetch(
-          apiUrl("/api/orders"),
+          apiUrl("/api/orders") + since,
           { cache: "no-store", headers: adminHeaders(adminCode) }
         );
         if (!res.ok) throw new Error("orders");
         const data = await res.json();
-        return Array.isArray(data.orders) ? data.orders : [];
+        if (data && data.unchanged && ordersCache.orders) return JSON.parse(JSON.stringify(ordersCache.orders));
+        const list = Array.isArray(data.orders) ? data.orders : [];
+        ordersCache.rev = data.rev || "";
+        ordersCache.orders = JSON.parse(JSON.stringify(list));
+        return list;
       }
       if (mode === "jsonbin") {
         cloudCache = null;

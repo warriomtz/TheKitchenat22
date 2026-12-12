@@ -1148,6 +1148,7 @@
     if (btn) btn.classList.toggle("is-on", attn.active);
   }
   async function pollAttention() {
+    if (document.hidden) return;
     if (!state.authed || !window.KitchenStore || !KitchenStore.attentionView) return;
     try {
       const d = await KitchenStore.attentionView(ADMIN_CODE);
@@ -1187,6 +1188,7 @@
     stopKitchenPoll();
     // JSONBin GET is the costly call — 30s is enough for kitchen, much cheaper than 4s
     state.kitchenPoll = setInterval(() => {
+      if (document.hidden) return; // screen off / other app: no reads; visibilitychange reloads on return
       loadOrders(true);
     }, 30000);
     // Re-paint age colors locally (no API)

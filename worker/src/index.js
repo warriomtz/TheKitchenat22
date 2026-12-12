@@ -523,7 +523,7 @@ export default {
         const code = request.headers.get("X-Admin-Code") || url.searchParams.get("code") || "";
         const denied = await checkAdmin(env, stub, ip, code);
         if (denied) return reply(request, env, denied[0], denied[1]);
-        const [status, body] = await stub.op(path, "GET", {}, ip);
+        const [status, body] = await stub.op(path, "GET", { since: url.searchParams.get("since") || "" }, ip);
         return reply(request, env, status, body);
       }
       return reply(request, env, 404, { error: "not_found" });
@@ -2863,6 +2863,19 @@ export class KitchenStore extends DurableObject {
     }
     return Object.keys(opts).length ? { opts } : {};
   }
+  /** Orders revision: changes on every order write, so admin screens can poll with ?since=rev and get
+   * "unchanged" (1 row read) instead of every order (Cloudflare free plan: 5M rows read / day, 2026-12-11). */
+  ordersRev() {
+    if (!this._ordersRev) {
+      this._ordersRev = this.kvGet("ordersRev", "") || "";
+      if (!this._ordersRev) this.ordersChanged();
+    }
+    return this._ordersRev;
+  }
+  ordersChanged() {
+    this._ordersRev = Date.now().toString(36) + hex(3);
+    this.kvSet("ordersRev", this._ordersRev);
+  }
   listOrders() {
     return this.sql
       .exec("SELECT json FROM orders ORDER BY seq DESC")
@@ -2871,6 +2884,7 @@ export class KitchenStore extends DurableObject {
   }
   saveOrder(o) {
     this.sql.exec("UPDATE orders SET json = ? WHERE id = ?", JSON.stringify(o), String(o.id));
+    this.ordersChanged();
   }
   getOrder(id) {
     const r = this.sql.exec("SELECT json FROM orders WHERE id = ?", String(id)).toArray()[0];
@@ -2943,6 +2957,7 @@ export class KitchenStore extends DurableObject {
         "DELETE FROM orders WHERE seq NOT IN (SELECT seq FROM orders ORDER BY seq DESC LIMIT ?)",
         MAX_ORDERS
       );
+      this.ordersChanged();
     });
     const barAlerts = this._barAlerts || [];
     this._barAlerts = [];
@@ -3473,6 +3488,7 @@ export class KitchenStore extends DurableObject {
         for (const o of [...kept].reverse()) {
           this.sql.exec("INSERT INTO orders (id, json) VALUES (?, ?)", String(o.id), JSON.stringify(o));
         }
+        this.ordersChanged();
       });
       return [200, { ok: true, deleted: before - kept.length, orders: kept }];
     }
@@ -3482,6 +3498,7 @@ export class KitchenStore extends DurableObject {
       const gone = this.getOrder(id);
       if (gone && String(gone.status || "open") === "open") this.invRelease(gone);
       const res = this.sql.exec("DELETE FROM orders WHERE id = ?", id);
+      this.ordersChanged();
       if (!res.rowsWritten) return [404, { error: "not_found" }];
       return [200, { ok: true, deleted: 1, orderId: id, orders: this.listOrders() }];
     }
@@ -3542,7 +3559,7 @@ export class KitchenStore extends DurableObject {
         added++;
       }
       this.sql.exec(
-        "DELETE FROM analytics WHERE seq NOT IN (SELECT seq FROM analytics ORDER BY seq DESC LIMIT ?)",
+        "DELETE FROM analytics WHERE seq <= (SELECT MAX(seq) FROM analytics) - ?",
         MAX_ANALYTICS
       );
     });
@@ -3605,6 +3622,7 @@ export class KitchenStore extends DurableObject {
       for (const e of events.slice(-MAX_ANALYTICS)) {
         this.sql.exec("INSERT INTO analytics (json) VALUES (?)", JSON.stringify(e));
       }
+      this.ordersChanged();
     });
     return [
       200,
@@ -3686,8 +3704,11 @@ export class KitchenStore extends DurableObject {
         }
         case "/api/announcement":
           return [200, this.readAnnouncement()];
-        case "/api/orders":
-          return [200, { orders: this.listOrders() }];
+        case "/api/orders": {
+          const rev = this.ordersRev();
+          if (data && data.since && data.since === rev) return [200, { unchanged: true, rev }];
+          return [200, { orders: this.listOrders(), rev }];
+        }
         case "/api/analytics":
           return [200, { events: this.listAnalytics() }];
         case "/api/bar-inventory":
