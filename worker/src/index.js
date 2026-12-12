@@ -216,7 +216,7 @@ const INV_DEFAULT = {
   recipes: {
     // Meal Prep chicken: each size has its own portions. outId = per-option "agotado" id used by the menu.
     "m-pollo-100": [
-      { ing: "pollo-200", qty: 1, if: { chickenSize: "200" }, default: true, outId: "mp-chicken-200", alt: { ing: "pollo-100", qty: 2 } }, // when the 200 g portions run out, a 200 g order uses 2 x 100 g (Mario 2026-11-14)
+      { ing: "pollo-100", qty: 2, if: { chickenSize: "200" }, default: true, outId: "mp-chicken-200" }, // 200 g = 2 portions of 100 g; no separate 200 g portions anymore (Mario 2026-12-12)
       { ing: "pollo-100", qty: 1, if: { chickenSize: "100" }, outId: "mp-chicken-100" },
       { ing: "pollo-empanizado", qty: 1, if: { chickenSize: "empanizado" }, outId: "mp-chicken-empanizado" }, // $129 option (Mario 2026-11-18)
     ],
@@ -226,7 +226,7 @@ const INV_DEFAULT = {
     "m-sirloin": [{ ing: "res", qty: 1 }],
     "m-salmon": [{ ing: "salmon", qty: 1 }],
     "f-burrito": [{ ing: "mix-burrito", qty: 1 }, { ing: "tortilla-harina", qty: 1 }, { ing: "queso-rayado", qty: 30 }, { ing: "tzatziki", qty: 30, optional: true }, { ing: "ensalada", qty: 20 }, { ing: "papas-francesa", qty: 120, if: { side: "french" }, variant: true, outId: "side-french" }, { ing: "ensalada", qty: 40, if: { side: "salad" }, variant: true, outId: "side-salad" }, { ing: "tomate-cherry", qty: 30, if: { side: "salad" }, variant: true, outId: "side-salad" }, { ing: "chips", qty: 45, if: { side: "fries" }, variant: true, outId: "side-fries" }], // mix = carne + arroz + frijol (100 g each); stock/cost entered by Mario
-    "f-club": [{ ing: "pollo-club", qty: 1 }, { ing: "pan-rebanada", qty: 3 }, { ing: "queso-suizo", qty: 1 }, { ing: "tocino", qty: 55 }, { ing: "tzatziki", qty: 40, optional: true }, { ing: "papas-francesa", qty: 120, if: { side: "french" }, variant: true, outId: "side-french" }, { ing: "ensalada", qty: 40, if: { side: "salad" }, variant: true, outId: "side-salad" }, { ing: "tomate-cherry", qty: 30, if: { side: "salad" }, variant: true, outId: "side-salad" }, { ing: "chips", qty: 45, if: { side: "fries" }, variant: true, outId: "side-fries" }],
+    "f-club": [{ ing: "pollo-100", qty: 1 }, { ing: "pan-rebanada", qty: 3 }, { ing: "queso-suizo", qty: 1 }, { ing: "tocino", qty: 55 }, { ing: "tzatziki", qty: 40, optional: true }, { ing: "papas-francesa", qty: 120, if: { side: "french" }, variant: true, outId: "side-french" }, { ing: "ensalada", qty: 40, if: { side: "salad" }, variant: true, outId: "side-salad" }, { ing: "tomate-cherry", qty: 30, if: { side: "salad" }, variant: true, outId: "side-salad" }, { ing: "chips", qty: 45, if: { side: "fries" }, variant: true, outId: "side-fries" }],
     "f-empanadas": [{ ing: "papas-francesa", qty: 120, if: { side: "french" }, variant: true, outId: "side-french" }, { ing: "chips", qty: 45, if: { side: "fries" }, variant: true, outId: "side-fries" }],
     "f-salmon-plate": [{ ing: "salmon", qty: 1 }, { ing: "papas-gajo", qty: 140 }, { ing: "ensalada", qty: 30 }, { ing: "tomate-cherry", qty: 30 }, { ing: "zanahoria-baby", qty: 40 }],
     "f-waffle-m": [{ ing: "waffle", qty: 1 }, { ing: "boneless", qty: 210 }],
@@ -1149,6 +1149,25 @@ export class KitchenStore extends DurableObject {
       const st = this.kvGet("stock", {});
       if (Array.isArray(st.outOfStock) && st.outOfStock.includes("f-guac")) this.kvSet("stock", { ...st, outOfStock: st.outOfStock.filter((x) => String(x) !== "f-guac") });
       inv.guacFix1122 = true;
+      this.kvSet("kitchenInv", inv);
+    }
+    // One chicken portion for everything (Mario 2026-12-12): the club sandwich now takes the same 100 g portion as the
+    // other dishes (was its own 80 g portion), and 200 g dishes take 2 x 100 g. The 200 g and club portions are no longer
+    // made: they move to "Fuera de menú", and chicken dishes held out by hand are released.
+    if (!inv.pollo100Unify1212) {
+      for (const rules of Object.values(inv.recipes || {})) {
+        for (const r of Array.isArray(rules) ? rules : []) {
+          if (r.ing === "pollo-club") r.ing = "pollo-100";
+          if (r.ing === "pollo-200") { r.ing = "pollo-100"; r.qty = 2 * (Number(r.qty) || 1); delete r.alt; }
+        }
+      }
+      for (const k of ["pollo-200", "pollo-club"]) if (inv.items[k]) inv.items[k].offMenu = true;
+      const st = this.kvGet("stock", {});
+      const chickenIds = ["f-club", "m-pollo-100", "mp-chicken-200", "mp-chicken-100", "f-alfredo", "f-pesto", "f-ensalada"];
+      if (Array.isArray(st.outOfStock) && st.outOfStock.some((x) => chickenIds.includes(String(x)))) {
+        this.kvSet("stock", { ...st, outOfStock: st.outOfStock.filter((x) => !chickenIds.includes(String(x))) });
+      }
+      inv.pollo100Unify1212 = true;
       this.kvSet("kitchenInv", inv);
     }
     // Pechuga Pomodoro: customer picks pasta Alfredo or Pesto (Mario 2026-11-18); each uses 1 portion of that sauce.
