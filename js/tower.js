@@ -190,12 +190,24 @@
 
   const pctOf = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
 
+  /** One-off note (shown until Dec 20): which red apartments went back to green because they have orders (Mario 2026-12-13). */
+  function occupiedNote() {
+    const oc = ui.tower && ui.tower.occupied1213;
+    if (!oc || Date.now() > Date.parse("2026-12-21T06:00:00Z")) return "";
+    const made = Object.keys(oc.madeOccupied || {}).sort();
+    const older = Object.keys(oc.olderOnly || {}).sort();
+    return `<span class="kitchen-stat" title="Tenían pedidos o visitas al salón después de marcarlos como vacíos">Pasaron a habitados por tener pedidos: <strong>${made.length ? made.join(", ") : "ninguno"}</strong></span>${
+      older.length ? `<span class="kitchen-stat tw-vacant-stat" title="Sus pedidos son de antes de marcarlos como vacíos (probablemente el inquilino anterior)">Siguen vacíos, pedidos solo de antes: <strong>${older.join(", ")}</strong></span>` : ""
+    }`;
+  }
+
   function summaryHtml(stats) {
     const top = stats.ranked[0];
     return `<div class="tw-stats">
       <span class="kitchen-stat" title="Sobre departamentos habitados (los vacíos no cuentan)">Han pedido <strong>${stats.orderedOcc}</strong> de ${stats.occ} habitados (${pctOf(stats.orderedOcc, stats.occ)}%)</span>
       <span class="kitchen-stat">Visitan el salón <strong>${stats.salon}</strong></span>
       ${vacantCount(ALL_KEYS) ? `<span class="kitchen-stat tw-vacant-stat">Vacíos <strong>${vacantCount(ALL_KEYS)}</strong></span>` : ""}
+      ${occupiedNote()}
       ${ui.period === "all" ? "" : `<span class="kitchen-stat">En el periodo <strong>${stats.activeOcc}</strong> (${pctOf(stats.activeOcc, stats.occ)}%)</span>`}
       <span class="kitchen-stat">Ni pedido ni salón <strong>${stats.neverOcc}</strong></span>
       <span class="kitchen-stat">Recurrentes (2+) <strong>${stats.repeat}</strong></span>

@@ -3019,6 +3019,44 @@ export class KitchenStore extends DurableObject {
       t.vacantSeed1119 = true;
       this.kvSet("tower", t);
     }
+    // One-time (Mario 2026-12-13): apartments marked empty (red) that have orders or salon visits since they were marked
+    // are lived in now -> back to occupied (green). Ones whose orders are all from before the mark (likely the previous
+    // tenant) stay red and are listed so Mario can decide.
+    if (!t.occupied1213) {
+      const markedOn = {};
+      for (const k of ["2919", "2911", "3118", "2520", "3120", "2509", "2314", "2702", "2703", "2717", "3114", "2312", "2315", "2907", "2307", "3003"]) markedOn[k] = "2026-11-07";
+      markedOn["2417"] = "2026-11-14"; // empty "in a week" from Nov 7
+      for (const k of ["2212", "2408", "2409", "2412", "2420", "2601", "2603", "2616", "2618", "2622", "2802", "2807", "3220"]) markedOn[k] = "2026-11-09";
+      for (const k of ["2308", "2507", "2519", "2721", "3219"]) markedOn[k] = "2026-11-19";
+      const vac = Object.keys(t.vacant);
+      const since = (k) => Date.parse((markedOn[k] || "2026-11-07") + "T06:00:00Z");
+      const aptsOf = (raw) => {
+        const txt = String(raw || "");
+        const set = new Set(txt.match(/(?<!\d)\d{4}(?!\d)/g) || []);
+        const digits = txt.replace(/\D/g, "");
+        if (digits.length === 4) set.add(digits);
+        return set;
+      };
+      const after = {}, before = {};
+      const note = (k, iso) => {
+        const ts = Date.parse(iso);
+        if (!Number.isFinite(ts)) return;
+        if (ts >= since(k)) after[k] = after[k] && after[k] < iso ? after[k] : iso;
+        else before[k] = before[k] && before[k] > iso ? before[k] : iso;
+      };
+      for (const o of this.listOrders()) {
+        if (o.status === "dismissed") continue;
+        if (o.orderType !== "apartment" && o.orderType !== "dinein") continue;
+        const ks = aptsOf(o.apartment);
+        for (const k of vac) if (ks.has(k)) note(k, o.createdAt);
+      }
+      for (const k of vac) for (const v of (t.apts[k] && t.apts[k].visits) || []) note(k, v);
+      for (const k of Object.keys(after)) delete t.vacant[k];
+      const olderOnly = {};
+      for (const k of Object.keys(before)) if (!after[k]) olderOnly[k] = before[k];
+      t.occupied1213 = { at: nowIso(), madeOccupied: after, olderOnly };
+      this.kvSet("tower", t);
+    }
     // One-time (Mario 2026-11-19): apartment 3312 does not exist; drop any stored trace of it from the tower record.
     if (!t.drop3312) {
       delete t.apts["3312"];
