@@ -129,6 +129,9 @@
         unmapped.set(raw, (unmapped.get(raw) || 0) + 1);
         return;
       }
+      // history cleared when the apartment was emptied: earlier orders belong to the previous resident
+      const ca = clearedAt(key);
+      if (ca && ts < ca) return;
       const r = rec(key);
       const pcs = qtyOf(o);
       r.all += 1;
@@ -298,6 +301,11 @@
   };
   const typeShort = (id) => ({ E: "est.", 1: "1 rec.", 2: "2 rec.", 3: "3 rec.", SK: "SK" })[id];
 
+  const clearedAt = (key) => {
+    const c = ui.tower && ui.tower.cleared && ui.tower.cleared[key];
+    const ms = c ? Date.parse(c.at) : NaN;
+    return Number.isFinite(ms) ? ms : 0;
+  };
   const isVacant = (key) => !!(ui.tower && ui.tower.vacant && ui.tower.vacant[key]);
   const vacantCount = (keys) => keys.filter(isVacant).length;
 
@@ -476,6 +484,12 @@
         <div class="adm-field"><span>Ocupación</span>
           <span class="tw-inline"><button type="button" class="btn btn--ghost btn--sm" data-tw-vacant="${isVacant(ui.sel) ? "0" : "1"}"${dis}>${isVacant(ui.sel) ? "Quitar marca de vacío" : "Marcar como vacío"}</button>
           ${isVacant(ui.sel) ? '<small class="adm-muted">Este depto está marcado como vacío (rojo en el mapa).</small>' : ""}</span></div>
+        <div class="adm-field"><span>Se vació el depto <small class="adm-muted">(borra su historial en Torre; los pedidos siguen en reportes y ventas)</small></span>
+          <span class="tw-inline">${
+            clearedAt(ui.sel)
+              ? `<small class="adm-muted">Historial borrado el ${fmtDay(clearedAt(ui.sel))}.</small> <button type="button" class="btn btn--ghost btn--sm" data-tw-restore${dis}>Restaurar historial</button>`
+              : ""
+          }<button type="button" class="btn btn--ghost btn--sm" data-tw-clear${dis}>Borrar historial</button></span></div>
         <div class="adm-field"><span>Cambio de depto <small class="adm-muted">(mueve pedidos, visitas al salón y nombre a otro depto)</small></span>
           <span class="tw-inline"><input type="text" data-tw-moveto inputmode="numeric" maxlength="4" placeholder="Nuevo depto, ej. 2511" title="Depto al que se mudó"${dis} />
           <button type="button" class="btn btn--ghost btn--sm" data-tw-move${dis}>Mover historial</button></span></div>
@@ -620,7 +634,7 @@
       if (r && r.tower && r.tower.apts) ui.tower = r.tower;
       ui.towerOk = true;
       const rec = ui.tower.apts && ui.tower.apts[payload.apt];
-      ui.msg = payload.action === "set_name" || payload.action === "set_vacant" || payload.action === "move_history" ? okMsg : `${okMsg} Total en el salón: ${rec ? rec.visits.length : 0}.`;
+      ui.msg = payload.action === "set_name" || payload.action === "set_vacant" || payload.action === "move_history" || payload.action === "clear_history" || payload.action === "restore_history" ? okMsg : `${okMsg} Total en el salón: ${rec ? rec.visits.length : 0}.`;
     } catch (e) {
       ui.msg = "No se pudo guardar" + (e && e.message ? ` (${e.message})` : "") + ".";
       if (/_404$|failed|fetch/i.test((e && e.message) || "")) ui.towerOk = false;
@@ -646,7 +660,7 @@
 
     root.addEventListener("click", (e) => {
       const t = e.target.closest(
-        "[data-tw-period],[data-tw-metric],[data-tw-apt],[data-tw-close],[data-tw-savename],[data-tw-addvisit],[data-tw-rmvisit],[data-tw-vacant],[data-tw-move]"
+        "[data-tw-period],[data-tw-metric],[data-tw-apt],[data-tw-close],[data-tw-savename],[data-tw-addvisit],[data-tw-rmvisit],[data-tw-vacant],[data-tw-move],[data-tw-clear],[data-tw-restore]"
       );
       if (!t) return;
       if ("twSavename" in t.dataset) return saveName();
@@ -665,6 +679,13 @@
         }
         if (!confirm(`¿Mover TODO el historial (pedidos, visitas y nombre) del depto ${ui.sel} al ${to}?`)) return;
         return act({ action: "move_history", apt: ui.sel, to }, `Historial movido al depto ${to}. Recarga la página para ver los pedidos en el nuevo depto.`);
+      }
+      if ("twClear" in t.dataset) {
+        if (!confirm(`¿Borrar el historial del depto ${ui.sel}? Se quitan de Torre sus pedidos, visitas al salón y nombre, y queda marcado como vacío. Los pedidos siguen en reportes y ventas. Se puede restaurar.`)) return;
+        return act({ action: "clear_history", apt: ui.sel }, "Historial borrado. El depto empieza de cero y quedó marcado como vacío.");
+      }
+      if ("twRestore" in t.dataset) {
+        return act({ action: "restore_history", apt: ui.sel }, "Historial restaurado (pedidos, visitas y nombre).");
       }
       if ("twVacant" in t.dataset) {
         const on = t.dataset.twVacant === "1";

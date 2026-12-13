@@ -3497,6 +3497,26 @@ export class KitchenStore extends DurableObject {
       if (!t.vacant || typeof t.vacant !== "object") t.vacant = {};
       if (data.vacant === false || data.vacant === "0" || data.vacant === 0) delete t.vacant[apt];
       else t.vacant[apt] = true;
+    } else if (act === "clear_history") {
+      // Apartment just emptied (Mario 2026-12-13): Torre starts it from zero. Orders are NOT touched (sales reports keep them);
+      // Torre ignores the ones before this date. Name and salon visits are kept aside so "restore_history" can undo it.
+      if (!t.cleared || typeof t.cleared !== "object") t.cleared = {};
+      const prev = t.cleared[apt];
+      t.cleared[apt] = {
+        at: nowIso(),
+        name: rec.name || (prev && prev.name) || "",
+        visits: [...((prev && prev.visits) || []), ...rec.visits].sort(),
+      };
+      rec.name = "";
+      rec.visits = [];
+      if (!t.vacant || typeof t.vacant !== "object") t.vacant = {};
+      if (data.vacant !== false) t.vacant[apt] = true;
+    } else if (act === "restore_history") {
+      const c = t.cleared && t.cleared[apt];
+      if (!c) return [400, { error: "nothing_to_restore" }];
+      if (!rec.name) rec.name = c.name || "";
+      rec.visits = [...(c.visits || []), ...rec.visits].sort();
+      delete t.cleared[apt];
     } else if (act === "move_history") {
       // Resident moved to another apartment (Mario 2026-11-12): carry the whole history over. Orders keep a "movedFrom" mark so it can be moved back.
       const to = String(data.to || "").replace(/\D/g, "");
