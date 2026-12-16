@@ -131,7 +131,6 @@
   function burgerOptionDefs() {
     return [
       { k: "beef", stockId: "f-burger-beef", label: "Res" },
-      { k: "chicken", stockId: "f-burger-chicken", label: "Pollo" },
     ];
   }
   function spiritOptionDefs() {

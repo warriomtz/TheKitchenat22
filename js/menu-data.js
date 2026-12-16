@@ -163,7 +163,7 @@ window.KITCHEN_MENU = {
           { id: "f-bagel-h", name: "Bagel de huevo con tocino", price: 175, notesKey: "includesSide", flags: ["side"], img: "assets/products/f-bagel-h.jpg" },
           { id: "f-salmon-plate", name: "Salmón con ensalada y papas gajo", price: 300, notes: "", flags: [], img: "assets/products/f-salmon-plate.jpg" },
           { id: "f-waffle-m", name: "Chicken and Waffle", price: 175, notes: "", flags: [], isHidden: true, img: "assets/products/f-waffle-m.jpg" },
-          { id: "f-burger", name: "Hamburguesa Res o Pollo", price: 189, notesKey: "includesSide", flags: ["burger", "side"], img: "assets/products/f-burger.jpg" },
+          { id: "f-burger", name: "Hamburguesa de res", price: 189, notesKey: "includesSide", flags: ["burger", "side"], img: "assets/products/f-burger.jpg" },
           { id: "f-burrito", name: "Burrito", price: 189, notesKey: "burritoNote", flags: ["side", "chipsUpgrade"], isNew: true, img: "assets/products/f-burrito.jpg" },
           { id: "f-empanadas", name: "Empanadas de carne (orden de 3)", price: 189, notesKey: "empanadasNote", flags: ["side", "chipsUpgrade"], img: "assets/products/f-empanadas.jpg" },
         ],
@@ -174,7 +174,7 @@ window.KITCHEN_MENU = {
           { id: "f-bolognesa", name: "Pasta Boloñesa", price: 185, notes: "", flags: [], isNew: true, img: "assets/products/f-bolognesa.jpg" },
           { id: "f-alfredo", name: "Pasta Alfredo con pollo", price: 175, notes: "", flags: ["extraChicken"], img: "assets/products/f-alfredo.jpg" },
           { id: "f-pesto", name: "Pasta Pesto con pollo", price: 175, notes: "", flags: ["extraChicken"], img: "assets/products/f-pesto.jpg" },
-          { id: "f-pechuga-pomodoro", name: "Pasta c/ pechuga pomodoro", price: 185, notes: "", flags: ["pastaSauce"], img: "assets/products/f-pechuga-pomodoro.jpg" },
+          { id: "f-pechuga-pomodoro", name: "Pasta c/ pechuga pomodoro", price: 185, isHidden: true, notes: "", flags: ["pastaSauce"], img: "assets/products/f-pechuga-pomodoro.jpg" },
         ],
       },
       Light: {

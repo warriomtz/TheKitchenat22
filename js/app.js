@@ -308,7 +308,6 @@ const DEFAULT_HOURS = {
   function burgerOptionDefs() {
     return [
       { k: "beef", stockId: "f-burger-beef", labelKey: "beef" },
-      { k: "chicken", stockId: "f-burger-chicken", labelKey: "chicken" },
     ];
   }
 
@@ -2216,7 +2215,7 @@ const DEFAULT_HOURS = {
       fields += chips("chickenSize", t("mpChickenSize"), [
         { v: `${t("mpChicken200")} · $${Math.round(item.price)}`, k: "200", disabled: isOut("mp-chicken-200") },
         { v: `${t("mpChicken100")} · $${Math.round(item.price - 60)}`, k: "100", disabled: isOut("mp-chicken-100") },
-        { v: `${t("mpChickenBreaded")} · $129`, k: "empanizado", disabled: isOut("mp-chicken-empanizado") },
+        // breaded option removed from the menu (Mario 2026-12-16)
       ]);
     }
     if (flags.includes("pastaSauce")) {
@@ -2274,7 +2273,7 @@ const DEFAULT_HOURS = {
     if (flags.includes("burger")) {
       fields += chips("burger", t("burgerType"), [
         { v: t("beef"), k: "beef", disabled: isOut("f-burger-beef") },
-        { v: t("chicken"), k: "chicken", disabled: isOut("f-burger-chicken") },
+        // chicken burger removed from the menu (Mario 2026-12-16)
       ]);
       fields += `<div class="field">
         <span>${t("burgerAddons")}</span>

@@ -1170,6 +1170,13 @@ export class KitchenStore extends DurableObject {
       inv.pollo100Unify1212 = true;
       this.kvSet("kitchenInv", inv);
     }
+    // Menu cut (Mario 2026-12-16): Rib Eye, Pechuga pomodoro, chicken burger and breaded meal prep chicken are off the menu,
+    // so their only ingredients (rib eye and breaded chicken) move to "Fuera de menú" (no alerts, no shopping list).
+    if (!inv.menuCut1216) {
+      for (const k of ["res", "pollo-empanizado"]) if (inv.items[k]) inv.items[k].offMenu = true;
+      inv.menuCut1216 = true;
+      this.kvSet("kitchenInv", inv);
+    }
     // Pechuga Pomodoro: customer picks pasta Alfredo or Pesto (Mario 2026-11-18); each uses 1 portion of that sauce.
     if (!inv.pomodoroPasta1118) {
       const rec = inv.recipes["f-pechuga-pomodoro"];
@@ -2362,6 +2369,28 @@ export class KitchenStore extends DurableObject {
   /** One-time (2026-12-04): "Pulled pork sandwich" renamed "Cochinita pibil sandwich" (same id, price and sides). */
   /** One-time (2026-12-09): hide Waffle dulce and Chicken and Waffle (same as "Ocultar" in 📸 Menú; "Mostrar" brings them back). */
   /** One-time (2026-12-10): hide the meal prep Lasagna (same as "Ocultar" in 📸 Menú; "Mostrar" brings it back). */
+  /**
+   * One-time (2026-12-16): take off the online menu the meal prep Rib Eye and the Pasta c/ pechuga pomodoro (hidden, like
+   * "Ocultar" in 📸 Menú), and the burger becomes beef only ("Hamburguesa de res"); the breaded-chicken option of the meal
+   * prep chicken and the chicken burger are removed in the menu page.
+   */
+  seedMenuCut1216(menu) {
+    if (this.kvGet("menuCut1216", false)) return;
+    for (const cat of Object.values(menu || {})) {
+      for (const sb of Object.values((cat && cat.subcategories) || {})) {
+        for (const it of sb.items || []) {
+          if (it.id === "m-sirloin" || it.id === "f-pechuga-pomodoro") it.isHidden = true;
+          if (it.id === "f-burger") {
+            it.name = "Hamburguesa de res";
+            it.name_en = "Beef burger";
+            it.name_ja = "ビーフバーガー";
+          }
+        }
+      }
+    }
+    this.kvSet("menu", menu);
+    this.kvSet("menuCut1216", true);
+  }
   seedHideLasagna1210(menu) {
     if (this.kvGet("hideLasagna1210", false)) return;
     for (const cat of Object.values(menu || {})) {
@@ -3777,6 +3806,7 @@ export class KitchenStore extends DurableObject {
           this.seedCochinita1204(menu);
           this.seedHideWaffles1209(menu);
           this.seedHideLasagna1210(menu);
+          this.seedMenuCut1216(menu);
           return [200, { menu }];
         }
         case "/api/announcement":
