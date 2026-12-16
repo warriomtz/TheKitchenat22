@@ -1172,6 +1172,12 @@ export class KitchenStore extends DurableObject {
     }
     // Menu cut (Mario 2026-12-16): Rib Eye, Pechuga pomodoro, chicken burger and breaded meal prep chicken are off the menu,
     // so their only ingredients (rib eye and breaded chicken) move to "Fuera de menú" (no alerts, no shopping list).
+    // Crema/sopa de espinaca is no longer a side (Mario 2026-12-16).
+    if (!inv.espinacaOut1216) {
+      if (inv.items["crema-espinaca"]) inv.items["crema-espinaca"].offMenu = true;
+      inv.espinacaOut1216 = true;
+      this.kvSet("kitchenInv", inv);
+    }
     if (!inv.menuCut1216) {
       for (const k of ["res", "pollo-empanizado"]) if (inv.items[k]) inv.items[k].offMenu = true;
       inv.menuCut1216 = true;
