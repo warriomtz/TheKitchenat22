@@ -26,7 +26,36 @@
   const pending = (x) => x.total + (x.extra || 0) - x.used;
   const beerUsed = (ev) => ev.beer.brands.reduce((n, b) => n + b.count, 0);
 
+  /* prep checklist item (event 18 dic): tap ✓ when it is ready; items with 2 (ensaladas, tablas) count down */
+  function checkTile(x) {
+    const p = pending(x);
+    const done = p <= 0;
+    const multi = x.total > 1;
+    return `<div class="ev-tile ev-check${done ? " is-done" : ""}">
+      <div class="ev-tile__name">${esc(x.name)}</div>
+      ${x.detail ? `<div class="ev-check__detail">${esc(x.detail)}</div>` : ""}
+      <div class="ev-tile__of">${done ? "✓ Listo" : multi ? `faltan ${p} de ${x.total}` : "Pendiente"}</div>
+      <button type="button" class="ev-check__btn" data-ev="use" data-side="kitchen" data-id="${esc(x.id)}"${done ? " disabled" : ""}>${done ? "✓ Listo" : multi ? "✓ 1 lista" : "✓ Listo"}</button>
+      <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="kitchen" data-id="${esc(x.id)}"${x.used ? "" : " disabled"} aria-label="Deshacer ${esc(x.name)}" title="Deshacer">↺</button>
+    </div>`;
+  }
+
+  function eventHead(ev) {
+    if (!ev.title && !ev.info) return "";
+    const items = ev.kitchen || [];
+    const ready = items.filter((x) => pending(x) <= 0).length;
+    let left = "";
+    const at = Date.parse(ev.serveAt || "");
+    if (Number.isFinite(at)) {
+      const m = Math.round((at - Date.now()) / 60000);
+      const hhmm = new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" });
+      left = m > 0 ? ` · se sirve ${hhmm} · faltan ${m >= 60 ? `${Math.floor(m / 60)} h ` : ""}${m % 60} min` : ` · se sirve ${hhmm}`;
+    }
+    return `<div class="ev-head"><strong>${esc(ev.title || "Evento")}</strong> <span>${esc(ev.info || "")}${left}</span><em>${ready} de ${items.length} listos</em></div>`;
+  }
+
   function tile(side, x) {
+    if (x.check) return checkTile(x);
     if (x.sku) return stockTile(x);
     const p = pending(x);
     const all = x.total + (x.extra || 0);
@@ -198,9 +227,9 @@
 
   function kitchenView(ev) {
     const extras = ev.kitchen.filter((x) => x.extraOk);
-    return `${beerBanner(ev)}
+    return `${eventHead(ev)}${beerBanner(ev)}
       <div class="ev-grid ev-grid--kitchen">${ev.kitchen.map((x) => tile("kitchen", x)).join("")}</div>
-      <div class="ev-extras">
+      ${extras.length ? `<div class="ev-extras">
         <div class="ev-extras__head">Pedido extra <small>se suma a lo pendiente y se cobra al final</small></div>
         <div class="ev-extras__row">${extras
           .map(
@@ -211,7 +240,7 @@
         </div>`
           )
           .join("")}</div>
-      </div>
+      </div>` : ""}
       ${chargeSummary(ev)}`;
   }
 
@@ -511,7 +540,7 @@
     const ev = ui.ev;
     const switcher = `<div class="ev-switch" role="tablist">
       <button type="button" class="ev-switch__btn${ui.view === "kitchen" ? " is-on" : ""}" data-ev-view="kitchen">🍳 Cocina</button>
-      <button type="button" class="ev-switch__btn${ui.view === "bar" ? " is-on" : ""}" data-ev-view="bar">🍸 Barra</button>
+      ${ev && ev.noBar ? "" : `<button type="button" class="ev-switch__btn${ui.view === "bar" ? " is-on" : ""}" data-ev-view="bar">🍸 Barra</button>`}
       <span class="ev-status">${ui.ok ? "" : `⚠️ Sin conexión, reintentando… <small>(${esc(ui.err || "")})</small> <button type="button" class="ev-retry" data-ev-retry>Reintentar</button>`}</span>
     </div>`;
     if (!ev) {
@@ -524,10 +553,11 @@
       kioskUpdate();
       return;
     }
-    el.className = `ev-root ev-root--${ui.view}`;
+    const view = ev.noBar ? "kitchen" : ui.view;
+    el.className = `ev-root ev-root--${view}`;
     el.innerHTML =
       switcher +
-      (ui.view === "bar" ? barView(ev) : kitchenView(ev)) +
+      (view === "bar" ? barView(ev) : kitchenView(ev)) +
       `<div class="ev-foot"><button type="button" class="ev-reset" data-ev="reset">Reiniciar evento (todo a cero)</button></div>`;
   }
 

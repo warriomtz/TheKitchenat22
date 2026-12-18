@@ -3258,6 +3258,37 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1211extras", true);
     }
+    // Evento 18 dic (Mario 2026-12-18): 30 personas, bufete a las 7:00 pm. Cocina is a prep checklist (tap when each thing
+    // is ready); no bar for this event. Skipped in local tests (EVENT_TEST) so the 11-dic setup stays testable.
+    if (!this.kvGet("event1218", false) && !(this.env && this.env.EVENT_TEST)) {
+      const ck = (id, name, total, detail) => ({ id, name, detail, total, used: 0, extra: 0, check: true });
+      e = {
+        ...e,
+        v: 1,
+        name: "Evento",
+        title: "Evento 18 dic",
+        info: "30 personas · bufete",
+        serveAt: "2026-12-19T01:00:00Z", // 7:00 pm Guadalajara
+        noBar: true,
+        kitchen: [
+          ck("pollo", "Pechuga de pollo", 1, "4.5 kg"),
+          ck("arrachera", "Arrachera", 1, "4 kg"),
+          ck("arroz", "Arroz", 1, "3 kg"),
+          ck("pure", "Puré de papa", 1, "3 kg"),
+          ck("ensaladas", "Ensaladas", 2, "2 ensaladas"),
+          ck("panes", "Panes calientitos", 1, ""),
+          ck("quesos", "Tablas de quesos", 2, "2 tablas"),
+        ],
+        bar: [],
+        beer: { prepaid: 0, brands: [] },
+        tabsOn: false,
+        tabs: [],
+        updatedAt: nowIso(),
+      };
+      delete e.mode;
+      this.kvSet("event", e);
+      this.kvSet("event1218", true);
+    }
     // Posada del edificio (Mario 2026-12-10): 24 free beers for residents, one per apartment, typed on a touch kiosk.
     if (!this.kvGet("posada1210", false)) {
       e.mode = "giveaway";

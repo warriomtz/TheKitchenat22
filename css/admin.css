@@ -2197,3 +2197,14 @@ body.is-kiosk { overflow: hidden; }
 .ev-pick__grid button small { color: var(--text-muted); }
 .ev-pick__grid .ev-pick__new { background: #2b2110; border-color: #e8a33d; color: #f6c76a; font: 700 1.05rem var(--font-body); }
 .ev-pick__cancel { margin-top: 14px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--border-strong); background: none; color: #aaa; font-size: 1rem; cursor: pointer; }
+
+/* Evento: encabezado y checklist de preparación (evento 18 dic) */
+.ev-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--border-strong); }
+.ev-head strong { font: 400 1.6rem var(--font-display); letter-spacing: 0.03em; }
+.ev-head span { color: var(--text-muted); }
+.ev-head em { margin-left: auto; font-style: normal; font-weight: 700; color: #7fd08f; }
+.ev-check { display: flex; flex-direction: column; gap: 6px; }
+.ev-check__detail { font: 400 2.2rem/1 var(--font-display); color: #fff; }
+.ev-check__btn { align-self: stretch; width: 100%; margin-top: auto; min-height: 64px; border-radius: 14px; border: 0; background: #2e6b3e; color: #fff; font: 700 1.15rem var(--font-body); cursor: pointer; touch-action: manipulation; }
+.ev-check__btn:disabled { background: #1d3a24; color: #9fd3a9; }
+.ev-check.is-done .ev-check__detail { color: #9fd3a9; }
