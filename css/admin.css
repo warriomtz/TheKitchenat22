@@ -2208,3 +2208,5 @@ body.is-kiosk { overflow: hidden; }
 .ev-check__btn { align-self: stretch; width: 100%; margin-top: auto; min-height: 64px; border-radius: 14px; border: 0; background: #2e6b3e; color: #fff; font: 700 1.15rem var(--font-body); cursor: pointer; touch-action: manipulation; }
 .ev-check__btn:disabled { background: #1d3a24; color: #9fd3a9; }
 .ev-check.is-done .ev-check__detail { color: #9fd3a9; }
+.ev-open__plus { min-height: 64px; border-radius: 14px; border: 0; background: #e8a33d; color: #1a1205; font: 700 1.3rem var(--font-body); cursor: pointer; touch-action: manipulation; align-self: stretch; }
+.ev-sold__incl { margin-top: 8px; opacity: 0.75; }

@@ -40,25 +40,51 @@
     </div>`;
   }
 
-  function eventHead(ev) {
+  function eventHead(ev, unit) {
     if (!ev.title && !ev.info) return "";
     const items = ev.kitchen || [];
     const ready = items.filter((x) => pending(x) <= 0).length;
     let left = "";
-    const at = Date.parse(ev.serveAt || "");
+    const verb = ev.serveAt ? "se sirve" : "inicia";
+    const at = Date.parse(ev.serveAt || ev.startAt || "");
     if (Number.isFinite(at)) {
       const m = Math.round((at - Date.now()) / 60000);
       const hhmm = new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" });
-      left = m > 0 ? ` · se sirve ${hhmm} · faltan ${m >= 60 ? `${Math.floor(m / 60)} h ` : ""}${m % 60} min` : ` · se sirve ${hhmm}`;
+      left = m > 0 ? ` · ${verb} ${hhmm} · faltan ${m >= 60 ? `${Math.floor(m / 60)} h ` : ""}${m % 60} min` : ` · ${verb} ${hhmm}`;
     }
-    return `<div class="ev-head"><strong>${esc(ev.title || "Evento")}</strong> <span>${esc(ev.info || "")}${left}</span><em>${ready} de ${items.length} listos</em></div>`;
+    const checklist = items.some((x) => x.check);
+    const prog = checklist
+      ? `${ready} de ${items.length} listos`
+      : `${items.reduce((a, x) => a + Math.min(x.used, x.total + (x.extra || 0)), 0)} de ${items.reduce((a, x) => a + x.total + (x.extra || 0), 0)} ${unit || "porciones servidas"}`;
+    return `<div class="ev-head"><strong>${esc(ev.title || "Evento")}</strong> <span>${esc(left ? `${ev.info || ""}${left}` : ev.info || "")}</span><em>${prog}</em></div>`;
+  }
+
+  /* counted up, no limit (Aperol, café — event 19 dic) */
+  function openTile(side, x) {
+    return `<div class="ev-tile ev-open">
+      <div class="ev-tile__name">${esc(x.name)}</div>
+      <div class="ev-tile__num">${x.used}</div>
+      <div class="ev-tile__of">${x.used === 1 ? "servido" : "servidos"}</div>
+      <button type="button" class="ev-open__plus" data-ev="use" data-side="${side}" data-id="${esc(x.id)}" aria-label="Sumar 1 ${esc(x.name)}">+1</button>
+      <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="${side}" data-id="${esc(x.id)}"${x.used ? "" : " disabled"} aria-label="Deshacer 1 ${esc(x.name)}" title="Deshacer">↺</button>
+    </div>`;
   }
 
   function tile(side, x) {
     if (x.check) return checkTile(x);
+    if (x.open) return openTile(side, x);
     if (x.sku) return stockTile(x);
     const p = pending(x);
     const all = x.total + (x.extra || 0);
+    if (x.allowOver && p <= 0) {
+      return `<div class="ev-tile is-done">
+      <div class="ev-tile__name">${esc(x.name)}</div>
+      <div class="ev-tile__num">${p < 0 ? `+${-p}` : "✓"}</div>
+      <div class="ev-tile__of">${p < 0 ? `de más · ${x.used} servidas de ${all}` : `Completas · ${all} de ${all}`}</div>
+      <button type="button" class="ev-tile__minus" data-ev="use" data-side="${side}" data-id="${esc(x.id)}" aria-label="Servir 1 más de ${esc(x.name)}">−</button>
+      <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="${side}" data-id="${esc(x.id)}" aria-label="Deshacer 1 ${esc(x.name)}" title="Deshacer">↺</button>
+    </div>`;
+    }
     const done = p <= 0;
     const low = !done && p <= Math.max(1, Math.ceil(all * 0.2));
     const extra = x.extra ? `<span class="ev-tile__extra">+${x.extra} extra</span>` : "";
@@ -205,6 +231,20 @@
   }
 
   function soldBox(ev) {
+    if (ev.barSummary === "consumo") {
+      // beers, Aperol and coffee are charged apart at menu price; the wine glasses are included (event 19 dic)
+      const ch = ev.bar.filter((x) => x.charge && x.used);
+      const total = ch.reduce((a, x) => a + x.used * (Number(x.price) || 0), 0);
+      const wine = ev.bar.filter((x) => !x.charge && x.used);
+      return `<section class="ev-sold">
+      <div class="ev-sold__head">🧾 Por cobrar aparte</div>
+      <div class="ev-sold__num">${money(total)}<small>precio de menú</small></div>
+      <div class="ev-sold__list">${
+        ch.length ? ch.map((x) => `<span><b>${x.used}</b> ${esc(x.name)} · ${money(x.used * (Number(x.price) || 0))}</span>`).join("") : `<span class="ev-sold__none">Aún no sale nada por cobrar</span>`
+      }</div>
+      ${wine.length ? `<div class="ev-sold__list ev-sold__incl"><small>Incluido:</small>${wine.map((x) => `<span><b>${x.used}</b> ${esc(x.name)}</span>`).join("")}</div>` : ""}
+    </section>`;
+    }
     const sold = ev.bar.filter((x) => x.charge);
     if (!sold.length) return "";
     const n = sold.reduce((a, x) => a + x.used, 0);
@@ -268,7 +308,7 @@
     </section>`;
     if (!ev.beer.brands.length) {
       // à la carte: stock per brand counting down + what to charge at the end
-      return `<div class="ev-bar-solo">
+      return `${eventHead({ ...ev, kitchen: ev.bar.filter((x) => !x.sku && !x.open && x.total) }, "copas de vino servidas")}<div class="ev-bar-solo">
         <div class="ev-grid ev-grid--bar ev-grid--solo">${ev.bar.map((x) => tile("bar", x)).join("")}</div>
         ${ev.tabsOn ? tabsBox(ev) : soldBox(ev)}
       </div>`;

@@ -3289,6 +3289,49 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event", e);
       this.kvSet("event1218", true);
     }
+    // Evento 19 dic (Mario 2026-12-19): 17 personas, starts 5:00 pm (food later). Cocina counts portions down; Barra has
+    // 17 glasses each of white and red wine (included, can go over), national beers from the real bar inventory, and Aperol
+    // and coffee counted up. Beers, Aperol and coffee are charged apart (Mario 2026-12-19) at menu price.
+    if (!this.kvGet("event1219", false) && !(this.env && this.env.EVENT_TEST)) {
+      const it = (id, name, total, more) => ({ id, name, total, used: 0, extra: 0, ...(more || {}) });
+      e = {
+        ...e,
+        v: 1,
+        name: "Evento",
+        title: "Evento 19 dic",
+        info: "17 personas · la comida se sirve más tarde",
+        startAt: "2026-12-19T23:00:00Z", // 5:00 pm Guadalajara
+        serveAt: null,
+        noBar: false,
+        barSummary: "consumo",
+        kitchen: [
+          it("salmon", "Salmón al horno", 11),
+          it("ribeye", "Rib Eye", 8),
+          it("ensalada", "Ensalada", 19),
+          it("pure", "Puré de papa", 19),
+          it("salsa-pure", "Salsa para el puré", 19),
+        ],
+        bar: [
+          it("vino-blanco", "Vino blanco (copa)", 17, { allowOver: true }),
+          it("vino-tinto", "Vino tinto (copa)", 17, { allowOver: true }),
+          it("corona", "Corona", 0, { sku: "b-beer-corona", charge: true, priceId: "b-cerveza" }),
+          it("pacifico", "Pacífico", 0, { sku: "b-beer-pacifico", charge: true, priceId: "b-cerveza" }),
+          it("modelo", "Modelo", 0, { sku: "b-beer-modelo", charge: true, priceId: "b-cerveza" }),
+          it("victoria", "Victoria", 0, { sku: "b-beer-victoria", charge: true, priceId: "b-cerveza" }),
+          it("aperol", "Aperol Spritz", 0, { open: true, charge: true, priceId: "b-aperol" }),
+          it("cafe", "Café americano", 0, { open: true, charge: true, priceId: "d-americano" }),
+          it("cafe-leche", "Café con leche", 0, { open: true, charge: true, priceId: "d-latte" }),
+        ],
+        beer: { prepaid: 0, brands: [] },
+        tabsOn: false,
+        tabs: [],
+        updatedAt: nowIso(),
+      };
+      delete e.mode;
+      this.kvSet("event", e);
+      this.kvSet("event1219", true);
+      this.kvSet("event1218", true);
+    }
     // Posada del edificio (Mario 2026-12-10): 24 free beers for residents, one per apartment, typed on a touch kiosk.
     if (!this.kvGet("posada1210", false)) {
       e.mode = "giveaway";
@@ -3319,7 +3362,21 @@ export class KitchenStore extends DurableObject {
    * (orders to the apartment or dine-in with that apartment, plus visits logged in Torre), so Mario sees
    * whether it is an existing customer or someone new (Mario 2026-12-09). Not stored, computed on read.
    */
+  /** Price of a menu item by id, from the live menu (fallback: menu-data defaults). */
+  menuPriceOf(id) {
+    const menu = this.kvGet("menu", null);
+    for (const cat of Object.values(menu || {})) {
+      for (const sb of Object.values((cat && cat.subcategories) || {})) {
+        for (const it of sb.items || []) if (it.id === id && Number(it.price) > 0) return Number(it.price);
+      }
+    }
+    return { "b-cerveza": 55, "b-cerveza-na": 65, "b-aperol": 135, "d-americano": 50, "d-latte": 65 }[id] || 0;
+  }
   eventOut(e) {
+    if (e && Array.isArray(e.bar) && e.bar.some((x) => x.priceId)) {
+      e = JSON.parse(JSON.stringify(e));
+      for (const x of e.bar) if (x.priceId) x.price = this.menuPriceOf(x.priceId);
+    }
     if (e && e.tabsOn) {
       e = JSON.parse(JSON.stringify(e));
       e.beerPrice = this.eventBeerPrice();
@@ -3385,7 +3442,7 @@ export class KitchenStore extends DurableObject {
           const t = e.tabs.find((tb) => tb.id === str(data.tabId, 20));
           if (t) t.lines.push({ item: x.id, name: x.name, price: this.eventBeerPrice(x), at: nowIso() });
         }
-      } else if (pending(x) > 0) {
+      } else if (x.open || x.allowOver || pending(x) > 0) {
         x.used++;
         if (x.menu) {
           // same deduction as a dine-in order of that dish; remembered so "deshacer" can give it back
