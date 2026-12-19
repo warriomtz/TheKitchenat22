@@ -3332,6 +3332,19 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event1219", true);
       this.kvSet("event1218", true);
     }
+    // Evento 19 dic: soda and mineral water added to the bar, also charged apart (Mario 2026-12-19).
+    if (!this.kvGet("event1219soda", false) && !(this.env && this.env.EVENT_TEST)) {
+      if (this.kvGet("event1219", false) && Array.isArray(e.bar)) {
+        const add = (id, name, priceId) => {
+          if (!e.bar.some((x) => x.id === id)) e.bar.push({ id, name, total: 0, used: 0, extra: 0, open: true, charge: true, priceId });
+        };
+        add("refresco", "Refresco", "d-refresco");
+        add("agua-mineral", "Agua mineral", "d-agua");
+        e.updatedAt = nowIso();
+        this.kvSet("event", e);
+      }
+      this.kvSet("event1219soda", true);
+    }
     // Posada del edificio (Mario 2026-12-10): 24 free beers for residents, one per apartment, typed on a touch kiosk.
     if (!this.kvGet("posada1210", false)) {
       e.mode = "giveaway";
@@ -3370,7 +3383,7 @@ export class KitchenStore extends DurableObject {
         for (const it of sb.items || []) if (it.id === id && Number(it.price) > 0) return Number(it.price);
       }
     }
-    return { "b-cerveza": 55, "b-cerveza-na": 65, "b-aperol": 135, "d-americano": 50, "d-latte": 65 }[id] || 0;
+    return { "b-cerveza": 55, "b-cerveza-na": 65, "b-aperol": 135, "d-americano": 50, "d-latte": 65, "d-refresco": 40, "d-agua": 40 }[id] || 0;
   }
   eventOut(e) {
     if (e && Array.isArray(e.bar) && e.bar.some((x) => x.priceId)) {
