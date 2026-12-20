@@ -3358,6 +3358,19 @@ export class KitchenStore extends DurableObject {
       }
       this.kvSet("event1219dulces", true);
     }
+    // Evento 19 dic: one single "Paletas" button is enough (Mario 2026-12-19). The two flavor buttons are merged, keeping
+    // what was already counted; the merged button does not touch the kitchen inventory (flavor unknown).
+    if (!this.kvGet("event1219paleta1", false) && !(this.env && this.env.EVENT_TEST)) {
+      if (Array.isArray(e.bar) && e.bar.some((x) => x.id === "paleta-choc" || x.id === "paleta-fruta")) {
+        const olds = e.bar.filter((x) => x.id === "paleta-choc" || x.id === "paleta-fruta");
+        const used = olds.reduce((a, x) => a + (Number(x.used) || 0), 0);
+        const at = e.bar.indexOf(olds[0]);
+        e.bar = e.bar.filter((x) => !olds.includes(x));
+        e.bar.splice(at, 0, { id: "paletas", name: "Paletas", total: 0, used, extra: 0, open: true, charge: true, priceId: "f-paletas" });
+        this.kvSet("event", e);
+      }
+      this.kvSet("event1219paleta1", true);
+    }
     // Evento 19 dic: corkage button, $180 each, charged apart (Mario 2026-12-19).
     if (!this.kvGet("event1219corkage", false) && !(this.env && this.env.EVENT_TEST)) {
       if (this.kvGet("event1219", false) && Array.isArray(e.bar) && !e.bar.some((x) => x.id === "descorche")) {
