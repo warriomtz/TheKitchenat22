@@ -3344,6 +3344,20 @@ export class KitchenStore extends DurableObject {
       }
       this.kvSet("event1219wine", true);
     }
+    // Evento 19 dic: carajillos and paletas (from the dulces menu; they come off the kitchen inventory) added to the bar,
+    // charged apart at menu price (Mario 2026-12-19).
+    if (!this.kvGet("event1219dulces", false) && !(this.env && this.env.EVENT_TEST)) {
+      if (this.kvGet("event1219", false) && Array.isArray(e.bar)) {
+        const add = (id, name, priceId, menu) => {
+          if (!e.bar.some((x) => x.id === id)) e.bar.push({ id, name, total: 0, used: 0, extra: 0, open: true, charge: true, priceId, ...(menu ? { menu } : {}) });
+        };
+        add("carajillo", "Carajillo", "b-carajillo");
+        add("paleta-choc", "Paleta de chocolate", "f-paletas", { id: "f-paletas", opts: { paleta: "choc" } });
+        add("paleta-fruta", "Paleta de frutas", "f-paletas", { id: "f-paletas", opts: { paleta: "fruta" } });
+        this.kvSet("event", e);
+      }
+      this.kvSet("event1219dulces", true);
+    }
     // Evento 19 dic: corkage button, $180 each, charged apart (Mario 2026-12-19).
     if (!this.kvGet("event1219corkage", false) && !(this.env && this.env.EVENT_TEST)) {
       if (this.kvGet("event1219", false) && Array.isArray(e.bar) && !e.bar.some((x) => x.id === "descorche")) {
@@ -3403,7 +3417,7 @@ export class KitchenStore extends DurableObject {
         for (const it of sb.items || []) if (it.id === id && Number(it.price) > 0) return Number(it.price);
       }
     }
-    return { "b-cerveza": 55, "b-cerveza-na": 65, "b-aperol": 135, "d-americano": 50, "d-latte": 65, "d-refresco": 40, "d-agua": 40, "b-blanco": 99, "b-tinto-v": 99 }[id] || 0;
+    return { "b-cerveza": 55, "b-cerveza-na": 65, "b-aperol": 135, "d-americano": 50, "d-latte": 65, "d-refresco": 40, "d-agua": 40, "b-blanco": 99, "b-tinto-v": 99, "b-carajillo": 135, "f-paletas": 35 }[id] || 0;
   }
   eventOut(e) {
     if (e && Array.isArray(e.bar) && e.bar.some((x) => x.priceId)) {
