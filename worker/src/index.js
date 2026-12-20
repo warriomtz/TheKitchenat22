@@ -3371,6 +3371,18 @@ export class KitchenStore extends DurableObject {
       }
       this.kvSet("event1219paleta1", true);
     }
+    // Evento 19 dic: back to two paleta buttons so the kitchen inventory stays right (Mario 2026-12-19, a minute later).
+    if (!this.kvGet("event1219paleta2", false) && !(this.env && this.env.EVENT_TEST)) {
+      const one = Array.isArray(e.bar) ? e.bar.find((x) => x.id === "paletas") : null;
+      if (one) {
+        const at = e.bar.indexOf(one);
+        const mk = (id, name, flavor, used) => ({ id, name, total: 0, used, extra: 0, open: true, charge: true, priceId: "f-paletas", menu: { id: "f-paletas", opts: { paleta: flavor } }, applied: [] });
+        // anything counted on the single button had already come off the inventory (or had no flavor): kept on chocolate
+        e.bar.splice(at, 1, mk("paleta-choc", "Paleta de chocolate", "choc", Number(one.used) || 0), mk("paleta-fruta", "Paleta de frutas", "fruta", 0));
+        this.kvSet("event", e);
+      }
+      this.kvSet("event1219paleta2", true);
+    }
     // Evento 19 dic: corkage button, $180 each, charged apart (Mario 2026-12-19).
     if (!this.kvGet("event1219corkage", false) && !(this.env && this.env.EVENT_TEST)) {
       if (this.kvGet("event1219", false) && Array.isArray(e.bar) && !e.bar.some((x) => x.id === "descorche")) {
