@@ -3344,6 +3344,14 @@ export class KitchenStore extends DurableObject {
       }
       this.kvSet("event1219wine", true);
     }
+    // Evento 19 dic: corkage button, $180 each, charged apart (Mario 2026-12-19).
+    if (!this.kvGet("event1219corkage", false) && !(this.env && this.env.EVENT_TEST)) {
+      if (this.kvGet("event1219", false) && Array.isArray(e.bar) && !e.bar.some((x) => x.id === "descorche")) {
+        e.bar.push({ id: "descorche", name: "Descorche", total: 0, used: 0, extra: 0, open: true, charge: true, price: 180 });
+        this.kvSet("event", e);
+      }
+      this.kvSet("event1219corkage", true);
+    }
     // Evento 19 dic: soda and mineral water added to the bar, also charged apart (Mario 2026-12-19).
     if (!this.kvGet("event1219soda", false) && !(this.env && this.env.EVENT_TEST)) {
       if (this.kvGet("event1219", false) && Array.isArray(e.bar)) {
