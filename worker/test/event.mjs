@@ -100,6 +100,7 @@ await call("POST", "/api/event", { action: "use", side: "kitchen", id: "boneless
 ok(kj.inventory.items["salsa-buffalo"].qty === 455 && kj.inventory.items["salsa-bbq"].qty === 455, "cada boneless descuenta 45 g de su salsa");
 
 // —— Cuentas por persona ——
+for (const id of ["b-beer-corona", "b-beer-victoria", "b-beer-heineken"]) await call("POST", "/api/bar-inventory", { action: "set", id, qty: 10 });
 [s, j] = await call("POST", "/api/event", { action: "reset" });
 ok(j.event.tabsOn === true && j.event.tabs.length === 0 && j.event.beerPrice > 0, "cuentas activas, precio de cerveza " + j.event.beerPrice);
 [s, j] = await call("POST", "/api/event", { action: "tabOpen", name: "Ana" });

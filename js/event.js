@@ -77,10 +77,10 @@
     const p = pending(x);
     const all = x.total + (x.extra || 0);
     if (x.allowOver && p <= 0) {
-      return `<div class="ev-tile is-done">
+      return `<div class="ev-tile is-over">
       <div class="ev-tile__name">${esc(x.name)}</div>
       <div class="ev-tile__num">${p < 0 ? `+${-p}` : "✓"}</div>
-      <div class="ev-tile__of">${p < 0 ? `de más · ${x.used} servidas de ${all}` : `Completas · ${all} de ${all}`}</div>
+      <div class="ev-tile__of">${p < 0 ? `de más${x.overCharge ? " (por cobrar)" : ""} · ${x.used} servidas, ${all} pre-pagadas` : `Pre-pagadas completas · ${all} de ${all}`}</div>
       <button type="button" class="ev-tile__minus" data-ev="use" data-side="${side}" data-id="${esc(x.id)}" aria-label="Servir 1 más de ${esc(x.name)}">−</button>
       <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="${side}" data-id="${esc(x.id)}" aria-label="Deshacer 1 ${esc(x.name)}" title="Deshacer">↺</button>
     </div>`;
@@ -110,7 +110,7 @@
       <div class="ev-tile__name">${esc(x.name)}</div>
       <div class="ev-tile__num">${tracked ? q : "—"}</div>
       <div class="ev-tile__of">${tracked ? (empty ? "Sin inventario" : "en inventario") : "sin conteo en Bar"}${x.used ? ` · vendidas ${x.used}` : ""}</div>
-      <button type="button" class="ev-tile__minus" data-ev="use" data-side="bar" data-id="${esc(x.id)}" aria-label="Vender 1 ${esc(x.name)}">−</button>
+      <button type="button" class="ev-tile__minus" data-ev="use" data-side="bar" data-id="${esc(x.id)}"${empty ? " disabled" : ""} aria-label="Vender 1 ${esc(x.name)}">−</button>
       <button type="button" class="ev-tile__undo" data-ev="unuse" data-side="bar" data-id="${esc(x.id)}"${x.used ? "" : " disabled"} aria-label="Deshacer 1 ${esc(x.name)}" title="Deshacer">↺</button>
     </div>`;
   }
@@ -233,16 +233,19 @@
   function soldBox(ev) {
     if (ev.barSummary === "consumo") {
       // beers, Aperol and coffee are charged apart at menu price; the wine glasses are included (event 19 dic)
-      const ch = ev.bar.filter((x) => x.charge && x.used);
+      const over = (x) => Math.max(0, x.used - x.total - (x.extra || 0));
+      const ch = ev.bar
+        .filter((x) => (x.charge && x.used) || (x.overCharge && over(x)))
+        .map((x) => (x.charge ? x : { ...x, used: over(x), name: `${x.name} de más` }));
       const total = ch.reduce((a, x) => a + x.used * (Number(x.price) || 0), 0);
-      const wine = ev.bar.filter((x) => !x.charge && x.used);
+      const wine = ev.bar.filter((x) => !x.charge && x.used).map((x) => (x.overCharge ? { ...x, used: Math.min(x.used, x.total + (x.extra || 0)) } : x));
       return `<section class="ev-sold">
       <div class="ev-sold__head">🧾 Por cobrar aparte</div>
       <div class="ev-sold__num">${money(total)}<small>precio de menú</small></div>
       <div class="ev-sold__list">${
         ch.length ? ch.map((x) => `<span><b>${x.used}</b> ${esc(x.name)} · ${money(x.used * (Number(x.price) || 0))}</span>`).join("") : `<span class="ev-sold__none">Aún no sale nada por cobrar</span>`
       }</div>
-      ${wine.length ? `<div class="ev-sold__list ev-sold__incl"><small>Incluido:</small>${wine.map((x) => `<span><b>${x.used}</b> ${esc(x.name)}</span>`).join("")}</div>` : ""}
+      ${wine.length ? `<div class="ev-sold__list ev-sold__incl"><small>Pre-pagado:</small>${wine.map((x) => `<span><b>${x.used}</b> ${esc(x.name)}</span>`).join("")}</div>` : ""}
     </section>`;
     }
     const sold = ev.bar.filter((x) => x.charge);

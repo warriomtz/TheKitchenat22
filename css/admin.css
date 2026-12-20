@@ -2210,3 +2210,4 @@ body.is-kiosk { overflow: hidden; }
 .ev-check.is-done .ev-check__detail { color: #9fd3a9; }
 .ev-open__plus { min-height: 64px; border-radius: 14px; border: 0; background: #e8a33d; color: #1a1205; font: 700 1.3rem var(--font-body); cursor: pointer; touch-action: manipulation; align-self: stretch; }
 .ev-sold__incl { margin-top: 8px; opacity: 0.75; }
+.ev-tile.is-over { border-color: #e8a33d; } .ev-tile.is-over .ev-tile__num { color: #f0b54d; }

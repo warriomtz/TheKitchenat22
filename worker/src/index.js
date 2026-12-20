@@ -3332,6 +3332,18 @@ export class KitchenStore extends DurableObject {
       this.kvSet("event1219", true);
       this.kvSet("event1218", true);
     }
+    // Evento 19 dic: the 17 + 17 wine glasses are the prepaid ones; any glass past that is charged apart at menu price
+    // (Mario 2026-12-19).
+    if (!this.kvGet("event1219wine", false) && !(this.env && this.env.EVENT_TEST)) {
+      if (this.kvGet("event1219", false) && Array.isArray(e.bar)) {
+        for (const x of e.bar) {
+          if (x.id === "vino-blanco") Object.assign(x, { overCharge: true, priceId: "b-blanco" });
+          if (x.id === "vino-tinto") Object.assign(x, { overCharge: true, priceId: "b-tinto-v" });
+        }
+        this.kvSet("event", e);
+      }
+      this.kvSet("event1219wine", true);
+    }
     // Evento 19 dic: soda and mineral water added to the bar, also charged apart (Mario 2026-12-19).
     if (!this.kvGet("event1219soda", false) && !(this.env && this.env.EVENT_TEST)) {
       if (this.kvGet("event1219", false) && Array.isArray(e.bar)) {
@@ -3383,7 +3395,7 @@ export class KitchenStore extends DurableObject {
         for (const it of sb.items || []) if (it.id === id && Number(it.price) > 0) return Number(it.price);
       }
     }
-    return { "b-cerveza": 55, "b-cerveza-na": 65, "b-aperol": 135, "d-americano": 50, "d-latte": 65, "d-refresco": 40, "d-agua": 40 }[id] || 0;
+    return { "b-cerveza": 55, "b-cerveza-na": 65, "b-aperol": 135, "d-americano": 50, "d-latte": 65, "d-refresco": 40, "d-agua": 40, "b-blanco": 99, "b-tinto-v": 99 }[id] || 0;
   }
   eventOut(e) {
     if (e && Array.isArray(e.bar) && e.bar.some((x) => x.priceId)) {
@@ -3444,6 +3456,8 @@ export class KitchenStore extends DurableObject {
         // sold from the real bar inventory: deduct 1 and count it as a sale
         const b = this.barRead();
         const it = b.items[x.sku];
+        // no selling past what is in the bar inventory (Mario 2026-12-19: there are no more beers than those)
+        if (it && it.qty != null && Number(it.qty) < 1) return [409, { error: "out_of_stock" }];
         if (it) {
           if (it.qty != null) it.qty = Math.max(0, r2(it.qty - 1));
           it.sold = r2((it.sold || 0) + 1);
