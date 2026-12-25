@@ -2660,6 +2660,7 @@
       fillQuoteForm();
     }
     if (tab === "inventory" && window.KitchenInventory) KitchenInventory.render(ADMIN_CODE);
+    if (tab === "inventory" && window.__k22NotifRefresh) window.__k22NotifRefresh();
     if (tab === "recipes" && window.KitchenRecipes) renderRecipesTab();
     if (tab === "costing" && window.KitchenRecipes) KitchenRecipes.renderCosting(ADMIN_CODE);
     if (tab === "simulator" && window.KitchenRecipes) KitchenRecipes.renderSimulator(ADMIN_CODE);
@@ -2728,6 +2729,28 @@
         try { await navigator.clipboard.writeText(r.url); toast("Enlace copiado. Úsalo solo en tu Atajo."); } catch { window.prompt("Copia este enlace (solo para tu Atajo):", r.url); }
       } catch {
         toast("No se pudo generar el enlace");
+      }
+    });
+    // vacations: pause / resume the nightly shopping list and the "barra por agotarse" alerts (Mario 2026-12-24)
+    const paintNotif = (paused) => {
+      const b = $("#kInvNotifPause");
+      if (!b) return;
+      b.hidden = false;
+      b.dataset.paused = paused ? "1" : "";
+      b.textContent = paused ? "🔕 Notificaciones en pausa · Reanudar" : "🔔 Pausar notificaciones (vacaciones)";
+    };
+    window.__k22NotifRefresh = () =>
+      KitchenStore.kitchenInventory(ADMIN_CODE)
+        .then((r) => r && paintNotif(!!r.notifPaused))
+        .catch(() => {});
+    $("#kInvNotifPause")?.addEventListener("click", async (e) => {
+      const paused = !!e.currentTarget.dataset.paused;
+      try {
+        const r = await KitchenStore.kitchenInventoryAction({ action: "notif_pause", paused: !paused }, ADMIN_CODE);
+        paintNotif(!!r.notifPaused);
+        toast(r.notifPaused ? "Notificaciones de inventario en pausa" : "Notificaciones de inventario reanudadas");
+      } catch {
+        toast("No se pudo cambiar");
       }
     });
     $("#kInvSendList")?.addEventListener("click", async () => {

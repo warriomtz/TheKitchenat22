@@ -637,6 +637,7 @@ export default {
   async scheduled(event, env, ctx) {
     const stub = env.STORE.get(env.STORE.idFromName("main"));
     const [, body] = await stub.op("/api/kitchen-shopping-list", "GET", {}, "cron");
+    if (body && body.notifPaused) return; // vacations: no nightly list (Mario 2026-12-24)
     ctx.waitUntil(notifyText(env, "The Kitchen · Lista de compras", (body && body.lines) || ["No se pudo armar la lista."]));
   },
 };
@@ -1673,8 +1674,22 @@ export class KitchenStore extends DurableObject {
     }
     return Math.round(n * 100) / 100;
   }
+  /** Inventory notifications paused (vacations / restaurant closed; Mario 2026-12-24). Starts paused once. */
+  notifPaused() {
+    if (!this.kvGet("notifPause1224", false)) {
+      this.kvSet("notifPause", { paused: true, at: nowIso() });
+      this.kvSet("notifPause1224", true);
+    }
+    const p = this.kvGet("notifPause", null);
+    return !!(p && p.paused);
+  }
   invAdmin(data) {
     const act = String(data.action || "").toLowerCase();
+    if (act === "notif_pause") {
+      this.notifPaused();
+      this.kvSet("notifPause", { paused: data.paused !== false, at: nowIso() });
+      return [200, { ok: true, notifPaused: this.notifPaused(), inventory: this.invRead(), autoOut: this.invAutoOut() }];
+    }
     const inv = this.invRead();
     const num = (v) => {
       if (v === null || v === "" || v === undefined) return null;
@@ -3013,7 +3028,7 @@ export class KitchenStore extends DurableObject {
       );
       this.ordersChanged();
     });
-    const barAlerts = this._barAlerts || [];
+    const barAlerts = this.notifPaused() ? [] : this._barAlerts || [];
     this._barAlerts = [];
     return [200, { ok: true, order, inventoryAlerts, barAlerts }];
   }
@@ -3920,7 +3935,7 @@ export class KitchenStore extends DurableObject {
         case "/api/stock":
           return [200, this.readStock()];
         case "/api/kitchen-shopping-list":
-          return [200, this.shoppingList()];
+          return [200, { ...this.shoppingList(), notifPaused: this.notifPaused() }];
         case "/api/hours": {
           const h = this.normalizeHours(this.kvGet("hours", null));
           // Temporary (Mario 2026-12-10): stay closed until 2:15 pm Guadalajara today; nothing is stored, it ends by itself.
@@ -3989,7 +4004,7 @@ export class KitchenStore extends DurableObject {
         case "/api/bar-inventory":
           return [200, { inventory: this.kvGet("barInventory", {}), bar: this.barView(), autoOut: this.invAutoOut() }];
         case "/api/kitchen-inventory":
-          return [200, { inventory: this.invRead(), autoOut: this.invAutoOut() }];
+          return [200, { inventory: this.invRead(), autoOut: this.invAutoOut(), notifPaused: this.notifPaused() }];
         case "/api/tower":
           return [200, { tower: this.towerRead() }];
         case "/api/magnets":
